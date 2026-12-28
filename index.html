@@ -215,8 +215,8 @@
 
       <!-- Civic Ticker Strip -->
       <button id="openWallBtn" type="button" class="w-full text-left bg-ink hover:bg-neutral-900 text-card px-3.5 py-2 flex items-center justify-between text-[11.5px] shrink-0 transition-colors">
-        <span class="truncate font-medium">คืนสำเร็จใน กทม. <strong id="trustResolvedTotal" class="font-mono text-taxi">28</strong> เคส — <span class="underline text-taxi">บอร์ดคำขอบคุณ</span></span>
-        <span id="trustActiveCount" class="font-mono text-[10.5px] text-taxi shrink-0 ml-2">OPEN: 6</span>
+        <span class="truncate font-medium">คืนสำเร็จใน กทม. <strong id="trustResolvedTotal" class="font-mono text-taxi">0</strong> เคส — <span class="underline text-taxi">บอร์ดคำขอบคุณ</span></span>
+        <span id="trustActiveCount" class="font-mono text-[10.5px] text-taxi shrink-0 ml-2">OPEN: 0</span>
       </button>
 
       <!-- Filters -->
@@ -475,8 +475,8 @@
       </div>
       <div id="myPostsBody" class="flex-1 overflow-y-auto feed-scroll p-4 space-y-3"></div>
       <div class="px-4 py-2.5 border-t-[1.5px] border-ink bg-paper flex items-center justify-between text-xs">
-        <button id="seedClaimDemoBtn" type="button" class="font-bold underline text-found">+ จำลองเคสที่มีคนทักมา</button>
-        <button id="resetDemoBtn" type="button" class="font-bold underline text-lost">รีเซ็ตข้อมูล</button>
+        <button id="seedClaimDemoBtn" type="button" class="font-bold underline text-found">↻ รีเฟรชข้อมูลล่าสุด</button>
+        <button id="resetDemoBtn" type="button" class="font-bold underline text-muted">ล้างแคชเครื่อง</button>
       </div>
     </div>
   </div>
@@ -589,10 +589,28 @@
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'khonghai_v1';
+      const SUPABASE_URL = 'https://oxjmgwwhvnmujmdxooen.supabase.co';
+      const SUPABASE_KEY = 'sb_publishable__vjK7YsvztPO2R9f0TxT2A_MlOYI3Fb';
+      const STORAGE_KEY = 'khonghai_live_meta_v1';
       const MAX_ATTEMPTS = 3;
-      const BASE_COMMUNITY_RESOLVED = 28;
+      const BASE_COMMUNITY_RESOLVED = 0;
       const VICTORY_MONUMENT = [13.764722, 100.538611];
+
+      async function sbFetch(path, options = {}) {
+        const headers = Object.assign({
+          'apikey': SUPABASE_KEY,
+          'Authorization': 'Bearer ' + SUPABASE_KEY,
+          'Content-Type': 'application/json'
+        }, options.headers || {});
+        const res = await fetch(SUPABASE_URL + '/rest/v1/' + path, Object.assign({}, options, { headers }));
+        if (!res.ok) {
+          const errTxt = await res.text().catch(() => '');
+          throw new Error(`HTTP ${res.status}: ${errTxt}`);
+        }
+        if (res.status === 204) return null;
+        const txt = await res.text();
+        return txt ? JSON.parse(txt) : null;
+      }
 
       const ZONES = {
         ari: { name: 'อารีย์', lat: 13.7800, lng: 100.5449, zoom: 15 },
@@ -610,70 +628,18 @@
         { name: 'สน.บางซื่อ', lat: 13.7903, lng: 100.5490, note: 'ใกล้อารีย์-จตุจักร' }
       ];
 
-      function createSeedItems() {
-        const now = Date.now();
-        return [
-          {
-            id: 'BKK-101', type: 'found', zone: 'ari', title: 'พวงกุญแจรถและคีย์การ์ดคอนโด', category: 'กุญแจ',
-            landmark: 'ทางออก 3 BTS อารีย์', lat: 13.7800, lng: 100.5449, createdAt: now - 1000 * 60 * 32,
-            description: 'เก็บได้บริเวณบันไดทางลงฝั่งร้านกาแฟ ตอนนี้เก็บไว้ให้อย่างปลอดภัยครับ', custodyType: 'self', currentLocation: 'สะดวกนัดย่านลาดพร้าว / BTS อารีย์ ช่วงเย็น',
-            verifyQuestion: 'พวงกุญแจมีตุ๊กตาหรือจี้รูปอะไรห้อยอยู่?', verifyQuestions: ['พวงกุญแจมีตุ๊กตาหรือจี้รูปอะไรห้อยอยู่?', 'มีกุญแจทั้งหมดกี่ดอกและคีย์การ์ดสีอะไร?'], demoKeywords: ['เป็ด', 'หมี', 'เหลือง', 'แมว'],
-            blurPreview: true, photoData: '', hasRewardTag: false, policeStation: '', caseRef: '',
-            ownerName: 'ณัฐวุฒิ ก.', ownerThanks: 4, ownerTags: ['ตอบไว', 'ของครบสมบูรณ์'], isMine: false, resolved: false, claims: []
-          },
-          {
-            id: 'BKK-102', type: 'safe_drop', zone: 'asok', title: 'หนังสือเดินทางไทย (Passport)', category: 'เอกสาร',
-            landmark: 'แยกอโศก (ใกล้ Terminal 21)', lat: 13.73704, lng: 100.56038, createdAt: now - 1000 * 60 * 88,
-            description: 'พบตกอยู่บนทางเท้า เนื่องจากเป็นเอกสารสำคัญจึงนำไปฝากเจ้าหน้าที่แล้ว',
-            verifyQuestion: 'อักษรย่อชื่อหรือเดือนเกิดบนหน้าพาสปอร์ต?', verifyQuestions: ['อักษรย่อชื่อ-นามสกุลและเดือนเกิดบนหน้าพาสปอร์ต?', 'มีปกใสหรือสติกเกอร์อะไรแปะอยู่ที่หน้าปกไหม?'], demoKeywords: ['ก', 'ส', 'ม', '0'],
-            blurPreview: true, photoData: '', hasRewardTag: false, policeStation: 'สน.ทองหล่อ', caseRef: 'BK-2026-0419',
-            ownerName: 'กัญญาภัทร ส.', ownerThanks: 2, ownerTags: ['ดูแลดีมาก'], isMine: false, resolved: false, claims: []
-          },
-          {
-            id: 'BKK-103', type: 'lost', zone: 'siam', title: 'กระเป๋าสตางค์หนังสีน้ำตาล', category: 'กระเป๋า',
-            landmark: 'ลานน้ำพุ สยามพารากอน', lat: 13.7462411, lng: 100.5347402, createdAt: now - 1000 * 60 * 135,
-            description: 'ทำตกช่วงบ่าย ด้านในมีบัตรประชาชนและบัตรนักศึกษา',
-            verifyQuestion: '', demoKeywords: [], blurPreview: false, photoData: '', hasRewardTag: true,
-            policeStation: '', caseRef: '', ownerName: 'ภานุวัฒน์ ช.', ownerThanks: 0, ownerTags: [], isMine: false, resolved: false, claims: []
-          },
-          {
-            id: 'BKK-104', type: 'found', zone: 'chatuchak', title: 'แมวลายสลิด ปลอกคอสีเขียว', category: 'สัตว์เลี้ยง',
-            landmark: 'ตลาดนัดจตุจักร ใกล้ประตูฝั่งสวน', lat: 13.7999, lng: 100.5505, createdAt: now - 1000 * 60 * 210,
-            description: 'น้องเดินหลงอยู่ตัวเดียว เชื่องมาก ตอนนี้พักไว้ในร่มชั่วคราว', custodyType: 'staff', currentLocation: 'ฝากไว้ที่ รปภ./ป้อมยาม ประตูฝั่งสวน',
-            verifyQuestion: 'มีป้ายชื่อหรือสัญลักษณ์อะไรบนปลอกคอ?', verifyQuestions: ['มีป้ายชื่อหรือสัญลักษณ์อะไรบนปลอกคอ?', 'น้องมีจุดเด่น/ตำหนิขนตรงไหนหรือมีรูปเก่าไหม?'], demoKeywords: ['กระดิ่ง', 'ปลา', 'ชื่อ', 'เบอร์'],
-            blurPreview: false, photoData: '', hasRewardTag: false, policeStation: '', caseRef: '',
-            ownerName: 'ปวีณา ม.', ownerThanks: 1, ownerTags: ['ดูแลดีมาก'], isMine: false, resolved: false, claims: []
-          },
-          {
-            id: 'BKK-105', type: 'lost', zone: 'lumphini', title: 'หูฟังไร้สายเคสสีขาว', category: 'มือถือ',
-            landmark: 'ทางวิ่งรอบใหญ่ สวนลุมพินี', lat: 13.7325, lng: 100.5451, createdAt: now - 1000 * 60 * 310,
-            description: 'หล่นช่วงวิ่งเย็น เคสมีรอยถลอกเล็กน้อยด้านมุมขวาบน',
-            verifyQuestion: '', demoKeywords: [], blurPreview: false, photoData: '', hasRewardTag: false,
-            policeStation: '', caseRef: '', ownerName: 'ธนากร ว.', ownerThanks: 0, ownerTags: [], isMine: false, resolved: false, claims: []
-          },
-          {
-            id: 'BKK-106', type: 'found', zone: 'victory', title: 'แว่นสายตากรอบใส', category: 'อื่น ๆ',
-            landmark: 'เกาะพญาไท อนุสาวรีย์ชัยสมรภูมิ', lat: 13.764722, lng: 100.538611, createdAt: now - 1000 * 60 * 440,
-            description: 'วางลืมไว้ตรงม้านั่งป้ายรถเมล์ เก็บใส่กล่องแข็งไว้ให้อย่างดี',
-            verifyQuestion: 'ตัวอักษรหรือยี่ห้อด้านในขาแว่นคืออะไร?', verifyQuestions: ['ตัวอักษรหรือรหัสที่ขาแว่นด้านในคืออะไร?', 'กล่องใส่แว่นที่มากับแว่นมีลักษณะแบบไหน?'], demoKeywords: ['own', 'jins', 'ray', 'k'],
-            blurPreview: false, photoData: '', hasRewardTag: false, policeStation: '', caseRef: '',
-            ownerName: 'วรพล ต.', ownerThanks: 0, ownerTags: [], isMine: false, resolved: false, claims: []
-          }
-        ];
-      }
+      function createSeedItems() { return []; }
 
       const defaultState = {
-        items: createSeedItems(),
-        user: { loggedIn: false, name: 'ชญานี พ.', resolvedCount: 0 },
+        items: [],
+        mineIds: [],
+        user: { loggedIn: false, name: 'ผู้ใช้ทั่วไป', resolvedCount: 0 },
         attemptsByItem: {},
         lockedItems: {},
         proofCodes: {},
         notifications: [],
         unreadNotifs: 0,
-        thankYouLog: [
-          { id: 'ty-1', helper: 'ณัฐวุฒิ ก.', from: 'คุณมิน', itemTitle: 'กระเป๋าสตางค์สีดำ', landmark: 'BTS อารีย์', tags: ['ของครบสมบูรณ์', 'ตอบไว'], note: 'อยู่ครบทุกบัตรเลย นัดเจอง่ายมากครับ', ts: Date.now() - 1000 * 60 * 60 * 14 },
-          { id: 'ty-2', helper: 'กัญญาภัทร ส.', from: 'คุณต้น', itemTitle: 'บัตรประชาชน', landmark: 'แยกอโศก', tags: ['ดูแลดีมาก', 'ไม่เรียกเงินเพิ่ม'], note: 'รีบนำไปฝาก สน. ให้เลย อุ่นใจมากครับ', ts: Date.now() - 1000 * 60 * 60 * 48 }
-        ]
+        thankYouLog: []
       };
 
       function loadState() {
@@ -681,10 +647,96 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return JSON.parse(JSON.stringify(defaultState));
           const p = JSON.parse(raw);
-          return p && Array.isArray(p.items) ? Object.assign(JSON.parse(JSON.stringify(defaultState)), p) : JSON.parse(JSON.stringify(defaultState));
+          return Object.assign(JSON.parse(JSON.stringify(defaultState)), p, { items: [], thankYouLog: [] });
         } catch (e) { return JSON.parse(JSON.stringify(defaultState)); }
       }
-      function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+      function saveState() {
+        try {
+          const meta = {
+            mineIds: state.mineIds || [],
+            user: state.user,
+            attemptsByItem: state.attemptsByItem,
+            lockedItems: state.lockedItems,
+            proofCodes: state.proofCodes,
+            notifications: state.notifications,
+            unreadNotifs: state.unreadNotifs
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(meta));
+        } catch (e) {}
+      }
+
+      function mapRowToItem(r, claimsByItem) {
+        return {
+          id: r.id,
+          type: r.type,
+          zone: r.zone || 'all',
+          title: r.title,
+          category: r.category,
+          landmark: r.landmark,
+          lat: Number(r.lat),
+          lng: Number(r.lng),
+          createdAt: r.created_at ? new Date(r.created_at).getTime() : Date.now(),
+          description: r.description || '',
+          custodyType: r.custody_type || '',
+          currentLocation: r.current_location || '',
+          verifyQuestions: Array.isArray(r.verify_questions) ? r.verify_questions : [],
+          verifyQuestion: (Array.isArray(r.verify_questions) && r.verify_questions[0]) || '',
+          demoKeywords: [],
+          blurPreview: Boolean(r.blur_preview),
+          photoData: r.photo_url || '',
+          hasRewardTag: Boolean(r.has_reward_tag),
+          policeStation: r.police_station || '',
+          caseRef: r.case_ref || '',
+          ownerName: r.owner_name || 'ผู้ใช้ทั่วไป',
+          ownerThanks: Number(r.owner_thanks || 0),
+          ownerTags: Array.isArray(r.owner_tags) ? r.owner_tags : [],
+          isMine: (state.mineIds || []).includes(r.id),
+          resolved: Boolean(r.resolved),
+          claims: claimsByItem[r.id] || []
+        };
+      }
+
+      async function loadFromSupabase(showMsg = false) {
+        try {
+          const [rows, claimRows, thankRows] = await Promise.all([
+            sbFetch('items?select=*&order=created_at.desc'),
+            sbFetch('claims?select=*&order=created_at.asc'),
+            sbFetch('thank_you_log?select=*&order=created_at.desc')
+          ]);
+          const claimsByItem = {};
+          (claimRows || []).forEach(c => {
+            if (!claimsByItem[c.item_id]) claimsByItem[c.item_id] = [];
+            claimsByItem[c.item_id].push({
+              id: c.id,
+              from: c.sender_name || 'ผู้ใช้ทั่วไป',
+              byMe: false,
+              answer: c.answer || '',
+              photoData: c.photo_url || '',
+              status: c.status || 'pending',
+              messages: Array.isArray(c.messages) ? c.messages : []
+            });
+          });
+          state.items = (rows || []).map(r => mapRowToItem(r, claimsByItem));
+          state.thankYouLog = (thankRows || []).map(t => ({
+            id: t.id,
+            helper: t.helper_name,
+            from: t.from_name,
+            itemTitle: t.item_title,
+            landmark: t.landmark,
+            tags: Array.isArray(t.tags) ? t.tags : [],
+            note: t.note || '',
+            ts: t.created_at ? new Date(t.created_at).getTime() : Date.now()
+          }));
+          const resolvedTotal = state.items.filter(i => i.resolved).length;
+          document.getElementById('trustResolvedTotal').textContent = String(resolvedTotal);
+          renderAuthUI();
+          renderFeedAndMap();
+          if (showMsg) showToast('อัปเดตข้อมูลล่าสุดจากฐานข้อมูลแล้ว');
+        } catch (err) {
+          console.warn('Supabase sync pending:', err && err.message);
+          if (showMsg) showToast('ยังเชื่อมฐานข้อมูลไม่ได้ (เช็กว่า Run SQL บน Supabase แล้ว)');
+        }
+      }
 
       let state = loadState();
       let filters = { status: 'all', category: 'all', zone: 'all', search: '', sort: 'newest' };
@@ -772,7 +824,7 @@
         // Keep desktop-only 'เคสของฉัน' hidden on mobile to prevent header overflow
         document.getElementById('myPostsBtn').className = 'hidden sm:flex h-9 px-3 bg-card hard-btn text-xs font-bold text-ink items-center gap-1.5';
         document.getElementById('myPostsBadge').textContent = String(state.items.filter(i => i.isMine).length);
-        document.getElementById('trustResolvedTotal').textContent = String(BASE_COMMUNITY_RESOLVED + (state.user.resolvedCount || 0));
+        document.getElementById('trustResolvedTotal').textContent = String(state.items.filter(i => i.resolved).length);
       }
 
       function syncMarkerClasses() {
@@ -793,7 +845,7 @@
 
         if (!items.length) {
           feed.innerHTML = `<div class="bg-card border-[1.5px] border-ink p-6 text-center space-y-2">
-            <div class="text-sm font-bold">ไม่มีรายการในตัวกรองนี้</div>
+            <div class="text-sm font-bold">ยังไม่มีประกาศในขณะนี้</div><div class="text-xs text-muted">กดปุ่ม "+ ลงประกาศ" เพื่อปักหมุดรายการแรกของกรุงเทพฯ</div>
             <button id="clearFiltersBtn" type="button" class="h-8 px-3 bg-taxi hard-btn text-xs font-bold">ล้างตัวกรอง</button>
           </div>`;
           const cb = document.getElementById('clearFiltersBtn');
@@ -1092,6 +1144,11 @@
           };
           item.claims.push(cl);
           saveState();
+          sbFetch('claims', {
+            method: 'POST',
+            headers: { 'Prefer': 'return=minimal' },
+            body: JSON.stringify({ id: cl.id, item_id: item.id, sender_name: cl.from, answer: cl.answer, photo_url: cl.photoData || '', status: cl.status, messages: cl.messages })
+          }).catch(e => console.error(e));
           pushNotif(`แจ้งพบ "${item.title}" พร้อมหลักฐานส่งถึงเจ้าของแล้ว`);
           openChat(item.id, cl.id);
           return;
@@ -1107,6 +1164,11 @@
         state.attemptsByItem[item.id] = (state.attemptsByItem[item.id] || 0) + 1;
         if (state.attemptsByItem[item.id] >= MAX_ATTEMPTS) state.lockedItems[item.id] = true;
         saveState();
+        sbFetch('claims', {
+          method: 'POST',
+          headers: { 'Prefer': 'return=minimal' },
+          body: JSON.stringify({ id: cl.id, item_id: item.id, sender_name: cl.from, answer: cl.answer, photo_url: cl.photoData || '', status: cl.status, messages: cl.messages })
+        }).catch(e => console.error(e));
         pushNotif(`ส่งคำตอบถึงผู้พบ "${item.title}" แล้ว (รอตรวจสอบด้วยตัวเอง)`);
         showToast('ส่งคำตอบและรูปให้ผู้พบตรวจสอบแล้ว (ไม่มีการตัดทิ้งอัตโนมัติ)');
         openItemDetail(item.id, false);
@@ -1139,6 +1201,11 @@
         cl.messages = cl.messages || [];
         cl.messages.push({ who: 'me', text: text.trim() });
         saveState(); renderChatMessages();
+        sbFetch('claims?id=eq.' + encodeURIComponent(cl.id), {
+          method: 'PATCH',
+          headers: { 'Prefer': 'return=minimal' },
+          body: JSON.stringify({ messages: cl.messages })
+        }).catch(e => console.error(e));
       }
 
       function resolveItem(itemId) {
@@ -1146,6 +1213,11 @@
         if (!item) return;
         item.resolved = true;
         state.user.resolvedCount = (state.user.resolvedCount || 0) + 1;
+        sbFetch('items?id=eq.' + encodeURIComponent(item.id), {
+          method: 'PATCH',
+          headers: { 'Prefer': 'return=minimal' },
+          body: JSON.stringify({ resolved: true })
+        }).catch(e => console.error(e));
         if (selectedItemId === itemId) selectedItemId = null;
         pendingThanksItem = { title: item.title, landmark: item.landmark, helper: item.ownerName || 'ผู้ช่วยเหลือ' };
         selectedThanksTags = [];
@@ -1271,7 +1343,7 @@
       }
 
       document.addEventListener('DOMContentLoaded', () => {
-        initMainMap(); renderAuthUI(); renderNotifs(); renderFeedAndMap();
+        initMainMap(); renderAuthUI(); renderNotifs(); renderFeedAndMap(); loadFromSupabase(false); setInterval(() => loadFromSupabase(false), 30000);
 
         document.querySelectorAll('.status-pill').forEach(b => b.addEventListener('click', () => { filters.status = b.dataset.status; syncFilterUI(); renderFeedAndMap(); }));
         document.querySelectorAll('.zone-pill').forEach(b => b.addEventListener('click', () => {
@@ -1481,7 +1553,37 @@
             caseRef: (activePostType === 'safe_drop' || activeCustody === 'police') ? document.getElementById('postCaseRef').value.trim() : '',
             ownerName: state.user.loggedIn ? state.user.name : 'ผู้ใช้ทั่วไป', ownerThanks: 0, ownerTags: [], isMine: true, resolved: false, claims: []
           };
-          state.items.unshift(newItem); saveState(); pushNotif(`ลงประกาศ ${newItem.id} แล้ว`);
+          state.mineIds = state.mineIds || [];
+          state.mineIds.push(newItem.id);
+          state.items.unshift(newItem);
+          saveState();
+          sbFetch('items', {
+            method: 'POST',
+            headers: { 'Prefer': 'return=minimal' },
+            body: JSON.stringify({
+              id: newItem.id,
+              type: newItem.type,
+              zone: newItem.zone,
+              title: newItem.title,
+              category: newItem.category,
+              landmark: newItem.landmark,
+              lat: newItem.lat,
+              lng: newItem.lng,
+              description: newItem.description,
+              custody_type: newItem.custodyType,
+              current_location: newItem.currentLocation,
+              verify_questions: newItem.verifyQuestions,
+              blur_preview: newItem.blurPreview,
+              photo_url: newItem.photoData,
+              has_reward_tag: newItem.hasRewardTag,
+              police_station: newItem.policeStation,
+              case_ref: newItem.caseRef,
+              owner_name: newItem.ownerName,
+              resolved: false
+            })
+          }).then(() => showToast('บันทึกประกาศขึ้นฐานข้อมูลจริงแล้ว!'))
+            .catch(err => { console.warn(err && err.message); showToast('บันทึกฐานข้อมูลไม่สำเร็จ กรุณาลองใหม่'); });
+          pushNotif(`ลงประกาศ ${newItem.id} แล้ว`);
           document.getElementById('postForm').reset(); document.getElementById('verifyQ3Wrap').classList.add('hidden'); document.getElementById('addQ3Btn').classList.remove('hidden'); pendingPhotoData = ''; document.getElementById('postPhotoPreviewWrap').classList.add('hidden');
           setPostType('lost'); document.getElementById('postOverlay').classList.add('hidden');
           selectedItemId = newItem.id; renderAuthUI(); renderFeedAndMap();
@@ -1504,17 +1606,7 @@
         document.getElementById('myPostsBtn').addEventListener('click', openMyPosts);
         document.getElementById('mobileMyPostsBtn').addEventListener('click', openMyPosts);
         document.getElementById('closeMyPostsBtn').addEventListener('click', () => document.getElementById('myPostsOverlay').classList.add('hidden'));
-        document.getElementById('seedClaimDemoBtn').addEventListener('click', () => {
-          state.items.unshift({
-            id: 'BKK-' + String(Math.floor(200 + Math.random() * 700)), type: 'found', zone: 'ari',
-            title: 'บัตรพนักงานสายคล้องสีเขียว (จำลอง)', category: 'เอกสาร', landmark: 'หน้าซอยอารีย์ 1', lat: 13.7812, lng: 100.5438,
-            createdAt: Date.now(), description: 'เคสจำลองสำหรับทดลองอนุมัติและปิดเคส', verifyQuestion: 'โลโก้บนสายคล้องสีอะไร?',
-            demoKeywords: ['เขียว'], blurPreview: true, photoData: '', hasRewardTag: false, policeStation: '', caseRef: '',
-            ownerName: state.user.loggedIn ? state.user.name : 'ฉัน', ownerThanks: 0, ownerTags: [], isMine: true, resolved: false,
-            claims: [{ id: 'cl-d-' + Date.now(), from: 'คุณเอก', byMe: false, answer: 'สายสีเขียวเข้มครับ มีคีย์การ์ดสีขาวด้านหลัง', status: 'pending', messages: [] }]
-          });
-          saveState(); renderAuthUI(); renderFeedAndMap(); openMyPosts();
-        });
+        document.getElementById('seedClaimDemoBtn').addEventListener('click', () => { loadFromSupabase(true); document.getElementById('myPostsOverlay').classList.add('hidden'); });
         document.getElementById('resetDemoBtn').addEventListener('click', () => {
           state = JSON.parse(JSON.stringify(defaultState)); state.items = createSeedItems(); saveState();
           selectedItemId = null; renderAuthUI(); renderNotifs(); renderFeedAndMap(); document.getElementById('myPostsOverlay').classList.add('hidden'); showToast('รีเซ็ตข้อมูลแล้ว');
@@ -1533,13 +1625,19 @@
           else if (selectedThanksTags.length < 3) { selectedThanksTags.push(t); b.className = 'thanks-tag-btn px-2 py-1 border border-ink bg-taxi text-ink text-[11px] font-bold'; }
         }));
         document.getElementById('submitThanksBtn').addEventListener('click', () => {
-          state.thankYouLog.unshift({
+          const tyEntry = {
             id: 'ty-' + Date.now(), helper: (pendingThanksItem && pendingThanksItem.helper) || 'พลเมืองดี',
             from: state.user.loggedIn ? state.user.name : 'เจ้าของสิ่งของ', itemTitle: (pendingThanksItem && pendingThanksItem.title) || 'ของหาย',
             landmark: (pendingThanksItem && pendingThanksItem.landmark) || 'กรุงเทพฯ',
             tags: selectedThanksTags.length ? selectedThanksTags.slice() : ['ของครบสมบูรณ์'],
             note: document.getElementById('thanksNoteInput').value.trim(), ts: Date.now()
-          });
+          };
+          state.thankYouLog.unshift(tyEntry);
+          sbFetch('thank_you_log', {
+            method: 'POST',
+            headers: { 'Prefer': 'return=minimal' },
+            body: JSON.stringify({ id: tyEntry.id, helper_name: tyEntry.helper, from_name: tyEntry.from, item_title: tyEntry.itemTitle, landmark: tyEntry.landmark, tags: tyEntry.tags, note: tyEntry.note })
+          }).catch(e => console.error(e));
           saveState(); document.getElementById('thanksOverlay').classList.add('hidden'); openThankYouWall();
         });
         document.getElementById('closeThanksBtn').addEventListener('click', () => document.getElementById('thanksOverlay').classList.add('hidden'));
