@@ -429,17 +429,19 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
 <section data-step="2" class="space-y-4">
         <div>
           <div class="flex items-center justify-between mb-1">
-            <label for="postLandmark" class="text-xs font-bold text-ink">จุดที่หาย/พบ *</label>
-            <span id="pickerCoordLabel" class="font-mono text-[10.5px] text-muted">คลิกบนแผนที่</span>
+            <label for="postLandmark" class="text-xs font-bold text-ink">ค้นหาจุดที่หาย / พบ</label>
+            <span id="pickerCoordLabel" class="font-mono text-[10.5px] text-muted">ยังไม่ได้ปักหมุด</span>
           </div>
-          <input id="postLandmark" type="search" autocomplete="off" required placeholder="พิมพ์ชื่อร้าน คอนโด ซอย หรือวางพิกัด" class="w-full h-10 px-3 text-sm bg-paper border border-ink">
-          <div class="flex flex-wrap items-center justify-between gap-1 text-xs my-2">
-<label><input type="checkbox" id="onlinePlaces" checked> ค้นหาออนไลน์ด้วย Photon</label>
-<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" class="underline">© OpenStreetMap contributors</a></div>
-<p class="text-xs text-muted mb-1">เมื่อเปิด ระบบส่งคำค้นให้ Photon โปรดใช้ชื่อสถานที่สาธารณะเท่านั้น</p>
+          <input id="postLandmark" type="search" autocomplete="off" placeholder="พิมพ์ชื่อร้าน คอนโด ซอย หรือวางพิกัด" class="w-full h-10 px-3 text-sm bg-paper border border-ink">
+          <div class="flex flex-wrap gap-2 my-2 items-center">
+<a id="openGoogleMap" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="text-sm font-bold underline">เปิด Google Maps ↗</a>
+<button type="button" id="useGpsPin" class="ml-auto text-xs border px-3 py-2 font-bold">◎ ใช้ตำแหน่งฉัน</button></div>
 <div id="placeResults" class="text-sm mb-2 overflow-y-auto" style="max-height:180px;overscroll-behavior:contain" aria-live="polite"></div>
-          <div id="pickerMap" class="w-full border-[1.5px] border-ink overflow-hidden" style="height: 200px;"></div>
-<p class="text-xs mt-1">เลือกรายการหรือแตะแผนที่ แล้วลากหมุดให้ตรงจุดจริง</p>
+          <div class="relative"><div id="pickerMap" class="w-full border-[1.5px] border-ink overflow-hidden" style="height: 215px;"></div><span aria-hidden="true" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:410;pointer-events:none;color:#111;text-shadow:0 0 3px white;font:bold 24px monospace">+</span></div>
+<button type="button" id="centerPin" class="w-full bg-taxi border border-ink font-bold text-sm py-2 mt-2">ปักหมุดตรงกลางแผนที่</button>
+<p class="text-xs mt-1" id="pinNote" role="status">แตะจุดที่ต้องการ หรือเลื่อนแผนที่ให้เครื่องหมาย + อยู่ตรงจุดแล้วกดปุ่มเหลือง</p>
+<details class="text-xs mt-2"><summary class="cursor-pointer underline">วิธีวางพิกัดจาก Google Maps</summary>บนมือถือ กดค้างที่จุดในแผนที่แล้วคัดลอกตัวเลขพิกัด บนคอม คลิกขวาแล้วคลิกตัวเลขแถวแรก จากนั้นวางในช่องค้นหาด้านบน</details>
+<p style="font-size:11px;color:#666;margin-top:6px">ค้นหาชื่อสถานที่สาธารณะผ่าน Photon · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" class="underline">© OpenStreetMap</a></p>
 <div hidden id="nearCases" aria-live="polite" class="text-xs mt-2 p-2 rounded-lg bg-paper"></div>
         </div>
 </section>
@@ -1494,6 +1496,8 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         }
         // Public LIFF app ID only. A display name never authorizes database access.
         const LIFF_ID='2013470929-j1ZVzAaD';
+        function menuAction(){const v=new URLSearchParams(location.search).get('post');return ['lost','found'].includes(v)?v:''}
+        function loginReturn(){return location.origin+'/'+(menuAction()?'?post='+menuAction():'')}
         if(state.user.provider!=='line')Object.assign(state.user,{loggedIn:false,name:''});
         if(state.user.provider==='line') Object.assign(state.user,{loggedIn:false,provider:'',name:''});
         if(LIFF_ID){
@@ -1508,7 +1512,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
               try{
                 if(!window.liff||liff.isInClient()){location.reload();return}
                 if(liff.isLoggedIn())liff.logout();
-                liff.login({redirectUri:location.origin+'/'});
+                liff.login({redirectUri:loginReturn()});
               }catch{location.reload()}
             };
           };
@@ -1517,9 +1521,9 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
             try{
               await liff.init({liffId:LIFF_ID});
               byId('lineStatus').textContent='';
-              if(!liff.isLoggedIn()){
+              if(!liff.isLoggedIn()){if(menuAction())byId('authOverlay').classList.remove('hidden');
                 byId('lineLogin').hidden=false;
-                byId('lineLogin').onclick=()=>liff.login({redirectUri:location.origin+'/'});
+                byId('lineLogin').onclick=()=>liff.login({redirectUri:loginReturn()});
                 return;
               }
               if(!liff.getIDToken()) throw Error('openid'); const profile=await liff.getProfile();
@@ -1531,6 +1535,8 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
               byId('authNameInput').parentElement.hidden=true;
               byId('logoutBtn').textContent='ออกจากระบบ LINE บนเว็บนี้';
               byId('logoutBtn').classList.remove('hidden');
+              const intent=menuAction();
+              if(intent){byId('authOverlay').classList.add('hidden');setPostType(intent);byId('openPostBtn').click();history.replaceState(null,'',location.pathname)}
               const target=new URLSearchParams(location.search).get('case');
               const match=state.items.find(i=>i.id===target&&!i.resolved);
               if(match){if(match.isMine)openMyPosts();else openItemDetail(match.id,false)}
@@ -1647,8 +1653,10 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         function pinAt(lat,lng,name){cancelLookup();
           pickedLatLng=[lat,lng];pinChosen=true;placeInput.setCustomValidity('');
           suggestions.replaceChildren();
-          manualPoint=name?null:[lat,lng];
+          manualPoint=[lat,lng];
           if(name)placeInput.value=name;placeInput.blur();
+          byId('openGoogleMap').href='https://www.google.com/maps/search/?api=1&query='+lat+','+lng;
+          byId('pinNote').textContent='✓ '+lat.toFixed(5)+', '+lng.toFixed(5)+' • ลากหมุดสีแดงหรือแตะจุดใหม่เพื่อปรับ';
           if(pickerMap&&pickerMarker){
             pickerMarker.setLatLng(pickedLatLng).addTo(pickerMap);
             if(name)pickerMap.setView(pickedLatLng,16,{animate:false});
@@ -1709,20 +1717,20 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
             }
             b.onclick=()=>pinAt(lat,lng,online&&address?(name+" · "+address.split(" · ").slice(0,2).join(" · ")).slice(0,295):name);suggestions.append(b)
           }
-          if(manualPoint&&q){
+          if(manualPoint&&q&&!pinChosen){
             const keep=document.createElement('button');keep.type='button';keep.className='bg-taxi text-xs font-bold p-2';keep.textContent='ใช้จุดที่แตะไว้กับชื่อนี้';keep.onclick=()=>pinAt(...manualPoint);suggestions.append(keep)
           }
           if(message){const note=document.createElement('p');note.className='text-xs p-2 text-muted';note.textContent=message;suggestions.append(note)}
-          if(!rows.length&&message&&!message.includes('กำลัง')&&q.length>=3&&byId('onlinePlaces').checked&&!/@|\d{7,}/.test(q)){
-            const link=document.createElement('a');link.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q+' กรุงเทพฯ');link.target='_blank';link.rel='noopener noreferrer';link.textContent='เปิดหาใน Google Maps แล้วคัดลอกพิกัดมาวาง ↗';link.className='block px-2 pb-2 text-xs underline';suggestions.append(link)
-          }
+
         }
         function searchPlaces(){
           cancelLookup();
           const q=placeInput.value.trim(),v=placeVersion;
           const local=placeHits(q);
+          byId('openGoogleMap').href=q?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q):'https://www.google.com/maps';
           if(!q){suggestions.replaceChildren();return}
-          if(q.length<3||q.length>95||/@|\d{7,}|^\d+[.]\d+\s*,/.test(q)||!byId('onlinePlaces').checked){
+          if(/^\d+[.]\d+\s*,\s*\d+[.]\d+$/.test(q)&&local.length===1){pinAt(local[0][1],local[0][2],q);return}
+          if(q.length<3||q.length>95||/@|\d{7,}|^\d+[.]\d+\s*,/.test(q)){
             showPlaces(q,local,local.length?'':'พิมพ์ชื่อสถานที่เพิ่มเติม หรือแตะแผนที่เพื่อปักหมุด');return
           }
           if(local.length&&venueHints.includes(local[0])){showPlaces(q,local,'');return}
@@ -1746,12 +1754,11 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
             }finally{clearTimeout(timeout)}
           },Math.max(650,lastSearch+1400-Date.now()));
         }
-        byId('onlinePlaces').onchange=()=>{cancelLookup();if(!pinChosen)searchPlaces()};
         placeInput.addEventListener('refresh',()=>{previewNearby();if(step===2&&!pinChosen)searchPlaces()});
         placeInput.oninput=()=>{
           placeInput.setCustomValidity('');
 
-          pinChosen=false;pickerMarker?.remove();byId('pickerCoordLabel').textContent='เลือกผลลัพธ์หรือแตะแผนที่';
+          if(pinChosen){byId('pickerCoordLabel').textContent='ใช้หมุดเดิมอยู่';byId('pinNote').textContent='หมุดยังอยู่ที่เดิม เลือกผลการค้นหาเพื่อย้ายหมุด หรือกดถัดไปเพื่อใช้ชื่อนี้กับหมุดเดิม'}
           previewNearby();searchPlaces()
         };
         placeInput.onkeydown=e=>{
@@ -1770,6 +1777,21 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           if(next?.tagName==='BUTTON')next.focus();else if(e.key==='ArrowUp')placeInput.focus()
         };
         byId('eventDay').max=new Date(Date.now()+25200000).toISOString().slice(0,10);
+        byId('centerPin').onclick=()=>{
+          if(!pickerMap)return showToast('แผนที่ยังไม่พร้อม');
+          pickerMap.stop();const p=pickerMap.getCenter();pinAt(p.lat,p.lng)
+        };
+        byId('useGpsPin').onclick=()=>{
+          if(!navigator.geolocation)return showToast('แตะแผนที่เพื่อเลือกจุด');
+          const v=placeVersion;byId('useGpsPin').disabled=true;
+          byId('pinNote').textContent='กำลังหาตำแหน่ง…';
+          navigator.geolocation.getCurrentPosition(({coords:c})=>{
+            byId('useGpsPin').disabled=false;if(v!==placeVersion||step!==2)return;
+            if(c.accuracy>1000||c.latitude<13.3||c.latitude>14.3||c.longitude<99.85||c.longitude>101.3){byId('pinNote').textContent='ตำแหน่งคลาดเคลื่อนมาก โปรดเลือกบนแผนที่';return}
+            pinAt(c.latitude,c.longitude);pickerMap?.setView(pickedLatLng,16,{animate:false});
+            byId('pinNote').textContent+=' (±'+Math.ceil(c.accuracy)+' ม.)'
+          },()=>{byId('useGpsPin').disabled=false;if(v===placeVersion)byId('pinNote').textContent='ระบุตำแหน่งไม่ได้ แตะแผนที่เพื่อเลือกจุดเอง'},{enableHighAccuracy:true,timeout:12000,maximumAge:0})
+        };
         let meLayer;
         function locateMe(coords){
           const {latitude:lat,longitude:lng,accuracy:a}=coords;
@@ -1801,7 +1823,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
             if (!pickerMap && typeof L !== 'undefined') {
               pickerMap = L.map('pickerMap', { center: pickedLatLng, zoom: 13 });
               L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 17, className: 'bkk-tiles' }).addTo(pickerMap);
-              pickerMarker=L.marker(pickedLatLng,{draggable:true,icon:L.divIcon({className:'',html:'<div class="pb-pin-picker"></div>',iconSize:[26,26],iconAnchor:[13,13]})});
+              pickerMarker=L.marker(pickedLatLng,{draggable:true,icon:L.divIcon({className:'',html:'<svg class="pb-real-pin" width="36" height="46" viewBox="0 0 36 46"><path fill="#ed3328" stroke="#191919" stroke-width="2" d="M18 44C14 37 2 26 2 17a16 16 0 1 1 32 0C34 26 22 37 18 44Z"/><circle cx="18" cy="17" r="6" fill="white"/></svg>',iconSize:[36,46],iconAnchor:[18,44]})});
               pickerMap.on('click',e=>pinAt(e.latlng.lat,e.latlng.lng));
               pickerMarker.on('dragend',()=>{const p=pickerMarker.getLatLng();pinAt(p.lat,p.lng)});
               if(pinChosen)pinAt(...pickedLatLng,placeInput.value);
@@ -1938,7 +1960,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           e.preventDefault();
           if(step<3){
             const field=byId(step===1?'postTitle':'postLandmark');
-            field.setCustomValidity(field.value.trim()?'':'กรุณากรอกข้อมูล');
+            field.setCustomValidity(step===2||field.value.trim()?'':'กรุณากรอกข้อมูล');
             if(!field.reportValidity())return;
             if(step===2){
               if(!byId('eventDay').reportValidity())return;
@@ -1958,7 +1980,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           const newItem = {
             id: 'BKK-'+crypto.randomUUID(),
             type: activePostType, zone: 'all', title: document.getElementById('postTitle').value.trim(),
-            category: document.getElementById('postCategory').value, landmark: document.getElementById('postLandmark').value.trim(),
+            category: document.getElementById('postCategory').value, landmark: document.getElementById('postLandmark').value.trim()||'จุดปักหมุด '+pickedLatLng.map(x=>x.toFixed(5)).join(', '),
             lat: pickedLatLng[0], lng: pickedLatLng[1], createdAt: Date.now(), description: [document.getElementById('eventDay').value.split('-').reverse().join('/'),document.getElementById('eventTime').value,document.getElementById('postDesc').value.trim()].filter(Boolean).join(' • '),
             verifyQuestion: activePostType === 'lost' ? '' : document.getElementById('postVerifyQ1').value.trim(),
             verifyQuestions: activePostType === 'lost' ? [] : [
@@ -2001,7 +2023,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           state.items.unshift(newItem);
 
           pushNotif(`ลงประกาศ ${newItem.id} แล้ว`);
-          pinChosen=false;manualPoint=null;pickerMarker?.remove();suggestions.replaceChildren();byId('pickerCoordLabel').textContent='เลือกสถานที่หรือแตะแผนที่';document.getElementById('postForm').reset(); document.getElementById('verifyQ3Wrap').classList.add('hidden'); document.getElementById('addQ3Btn').classList.remove('hidden'); pendingPhotoData = ''; document.getElementById('postPhotoPreviewWrap').classList.add('hidden');
+          cancelLookup();byId('pinNote').textContent='แตะแผนที่หรือกดปุ่มเหลืองเพื่อปักหมุด';byId('openGoogleMap').href='https://www.google.com/maps';pinChosen=false;manualPoint=null;pickerMarker?.remove();suggestions.replaceChildren();byId('pickerCoordLabel').textContent='เลือกสถานที่หรือแตะแผนที่';document.getElementById('postForm').reset(); document.getElementById('verifyQ3Wrap').classList.add('hidden'); document.getElementById('addQ3Btn').classList.remove('hidden'); pendingPhotoData = ''; document.getElementById('postPhotoPreviewWrap').classList.add('hidden');
           setPostType('lost'); document.getElementById('postOverlay').classList.add('hidden');
           selectedItemId = newItem.id; renderAuthUI(); renderFeedAndMap();
           if (mainMap) mainMap.setView([newItem.lat, newItem.lng], 14, { animate: true });
