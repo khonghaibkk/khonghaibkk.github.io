@@ -439,7 +439,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
 <p class="text-xs text-muted mb-1">เมื่อเปิด ระบบส่งคำค้นให้ Photon โปรดใช้ชื่อสถานที่สาธารณะเท่านั้น</p>
 <div id="placeResults" class="text-sm mb-2 overflow-y-auto" style="max-height:180px;overscroll-behavior:contain" aria-live="polite"></div>
           <div id="pickerMap" class="w-full border-[1.5px] border-ink overflow-hidden" style="height: 200px;"></div>
-<p class="text-xs mt-1">เลือกชื่อสถานที่หรือแตะแผนที่ แล้วลากหมุดให้ตรงจุดจริง</p>
+<p class="text-xs mt-1">เลือกรายการหรือแตะแผนที่ แล้วลากหมุดให้ตรงจุดจริง</p>
 <div hidden id="nearCases" aria-live="polite" class="text-xs mt-2 p-2 rounded-lg bg-paper"></div>
         </div>
 </section>
@@ -1603,16 +1603,28 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           ['MRT ลาดพร้าว',13.8062,100.5736],['MRT พหลโยธิน',13.814,100.5601],['MRT สุทธิสาร',13.7894,100.5742],['MRT ห้วยขวาง',13.7787,100.5736],['MRT ศูนย์วัฒนธรรมฯ',13.7663,100.5693],['MRT พระราม 9',13.7578,100.5653,'พระรามเก้า'],['MRT เพชรบุรี',13.7491,100.5631],['MRT สุขุมวิท',13.7385,100.5615],['MRT คลองเตย',13.7223,100.5539],['MRT ลุมพินี',13.7256,100.5458],['MRT สีลม',13.7292,100.5362],['MRT สามย่าน',13.7324,100.5299],['MRT หัวลำโพง',13.7379,100.5172],['MRT วัดมังกร',13.742,100.5101],['MRT สนามไชย',13.7443,100.4945],['MRT ท่าพระ',13.7296,100.474],['MRT บางหว้า',13.7207,100.4578],
           ['สยามพารากอน',13.7469,100.535,'paragon'],['สยามสแควร์',13.744,100.533],['เซ็นทรัลบางนา',13.6697,100.6343],['เซ็นทรัลพระราม 9',13.7586,100.5663],['จุฬาลงกรณ์มหาวิทยาลัย',13.7384,100.5322,'จุฬา'],['มหาวิทยาลัยรามคำแหง',13.759,100.619],['สวนลุมพินี',13.7308,100.5418],['เอ็มควอเทียร์',13.7313,100.5698],['ตลาดบางแค',13.7117,100.422]
         ];
+        // Venue centers only. Branch references: https://www.wongnai.com/chains/nak-la-mookata
+        const venueHints=[
+          ['นักล่าหมูกระทะ · MBK Center',13.7447151,100.5299165,'มาบุญครอง เอ็มบีเค'],
+          ['นักล่าหมูกระทะ · สยามสแควร์',13.7446046,100.5331009,'siam square'],
+          ['นักล่าหมูกระทะ · วิคตอรี่ ฮับ',13.7650206,100.5394716,'อนุสาวรีย์ชัยฯ victory hub'],
+          ['นักล่าหมูกระทะ · ตลาดยิ่งเจริญ',13.8973009,100.6082099,'สะพานใหม่'],
+          ['นักล่าหมูกระทะ · ฟิวเจอร์พาร์ค รังสิต',13.9872721,100.6161466,'future park zpell']
+        ];
         const places=[...transport,...landmarks,...Object.values(ZONES).map(z=>['ย่าน'+z.name,z.lat,z.lng]),...SAFE_STATIONS.map(z=>[z.name,z.lat,z.lng,z.note])];
         const normalizePlace=s=>s.toLowerCase().replace(/สถานีรถไฟฟ้า|สถานี|[ .ฯ-]|เขต/g,'').replace(/เซนทรัล/g,'เซ็นทรัล').replace(/บีทีเอส/g,'bts');
         function placeHits(raw){
-          const q=normalizePlace(raw);if(!q)return [];
+          const q=normalizePlace(raw).replace(/^ร้านอาหาร|^ร้าน/,'').replace(/หมูกะทะ/g,'หมูกระทะ').replace(/naklamookata/g,'นักล่าหมูกระทะ').replace(/สาขา/g,'');if(!q)return [];
+          if(q.startsWith('นักล')||q.startsWith('หมูกระทะ')){
+            const hints=venueHints.filter(([name,,,alt])=>[name,alt].some(n=>normalizePlace(n).replace('·','').includes(q.replace(/^นักล่าหมูกระทะ(?=.)/,''))));
+            if(hints.length)return hints;
+          }
           const coord=raw.trim().match(/^([0-9.]+)\s*,\s*([0-9.]+)$/);
           if(coord&&+coord[1]>13&&+coord[1]<15&&+coord[2]>99&&+coord[2]<102)return [[raw,+coord[1],+coord[2]]];
           return places.filter(([name,,,alt])=>normalizePlace(name+' '+(alt||'')).includes(q))
             .sort((a,b)=>Number(normalizePlace(b[0])===q)-Number(normalizePlace(a[0])===q)).slice(0,6);
         }
-        let pinChosen=false,pinName="";
+        let pinChosen=false,manualPoint=null;
         function previewNearby(){
           const box=byId('nearCases');box.replaceChildren();box.hidden=!pinChosen;
           if(!pinChosen)return;
@@ -1635,7 +1647,8 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         function pinAt(lat,lng,name){cancelLookup();
           pickedLatLng=[lat,lng];pinChosen=true;placeInput.setCustomValidity('');
           suggestions.replaceChildren();
-          if(name)placeInput.value=name;pinName=placeInput.value.trim();placeInput.blur();
+          manualPoint=name?null:[lat,lng];
+          if(name)placeInput.value=name;placeInput.blur();
           if(pickerMap&&pickerMarker){
             pickerMarker.setLatLng(pickedLatLng).addTo(pickerMap);
             if(name)pickerMap.setView(pickedLatLng,16,{animate:false});
@@ -1688,12 +1701,21 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
             const b=document.createElement('button');b.type='button';
             b.className='block w-full text-left px-3 py-2 border-b hover:bg-yellow-50 focus:bg-yellow-50';
             const title=document.createElement('strong');title.textContent=name;b.append(title);
+            if(venueHints.some(row=>row[0]===name)){
+              const hint=document.createElement('span');hint.className='block text-xs text-muted';hint.textContent='พิกัดโดยประมาณ • ลากหมุดไปยังจุดจริง';b.append(hint)
+            }
             if(online&&address){
               const desc=document.createElement('span');desc.className='block text-xs text-muted';desc.textContent=address;b.append(desc)
             }
             b.onclick=()=>pinAt(lat,lng,online&&address?(name+" · "+address.split(" · ").slice(0,2).join(" · ")).slice(0,295):name);suggestions.append(b)
           }
+          if(manualPoint&&q){
+            const keep=document.createElement('button');keep.type='button';keep.className='bg-taxi text-xs font-bold p-2';keep.textContent='ใช้จุดที่แตะไว้กับชื่อนี้';keep.onclick=()=>pinAt(...manualPoint);suggestions.append(keep)
+          }
           if(message){const note=document.createElement('p');note.className='text-xs p-2 text-muted';note.textContent=message;suggestions.append(note)}
+          if(!rows.length&&message&&!message.includes('กำลัง')&&q.length>=3&&byId('onlinePlaces').checked&&!/@|\d{7,}/.test(q)){
+            const link=document.createElement('a');link.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q+' กรุงเทพฯ');link.target='_blank';link.rel='noopener noreferrer';link.textContent='เปิดหาใน Google Maps แล้วคัดลอกพิกัดมาวาง ↗';link.className='block px-2 pb-2 text-xs underline';suggestions.append(link)
+          }
         }
         function searchPlaces(){
           cancelLookup();
@@ -1703,6 +1725,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           if(q.length<3||q.length>95||/@|\d{7,}|^\d+[.]\d+\s*,/.test(q)||!byId('onlinePlaces').checked){
             showPlaces(q,local,local.length?'':'พิมพ์ชื่อสถานที่เพิ่มเติม หรือแตะแผนที่เพื่อปักหมุด');return
           }
+          if(local.length&&venueHints.includes(local[0])){showPlaces(q,local,'');return}
           if(placeCache.has(q)){showPlaces(q,[...local,...placeCache.get(q)],'');return}
           showPlaces(q,local,'กำลังค้นหาร้าน อาคาร และซอยใกล้กรุงเทพฯ…');
           placeTimer=setTimeout(async()=>{
@@ -1717,7 +1740,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
               const hits=onlinePlaces(await res.json());
               if(v!==placeVersion)return;
               if(hits.length){if(placeCache.size>=40)placeCache.delete(placeCache.keys().next().value);placeCache.set(q,hits)}
-              showPlaces(q,[...local,...hits],hits.length||local.length?'':'ไม่พบ ลองตัดคำว่าร้านหรือเพิ่มชื่อย่าน หรือแตะจุดจริงบนแผนที่');
+              showPlaces(q,[...local,...hits],hits.length||local.length?'':'ไม่พบชื่อนี้ ลองค้นชื่อห้างหรือซอยใกล้เคียง แล้วลากหมุดไปที่ร้าน');
             }catch{
               if(v===placeVersion)showPlaces(q,local,'ค้นหาออนไลน์ไม่ได้ชั่วคราว เลือกจากรายชื่อในเว็บหรือแตะแผนที่');
             }finally{clearTimeout(timeout)}
@@ -1727,7 +1750,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         placeInput.addEventListener('refresh',()=>{previewNearby();if(step===2&&!pinChosen)searchPlaces()});
         placeInput.oninput=()=>{
           placeInput.setCustomValidity('');
-          if(pinChosen&&(!pinName||placeInput.value.trim().startsWith(pinName+' ')))return;
+
           pinChosen=false;pickerMarker?.remove();byId('pickerCoordLabel').textContent='เลือกผลลัพธ์หรือแตะแผนที่';
           previewNearby();searchPlaces()
         };
@@ -1978,7 +2001,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           state.items.unshift(newItem);
 
           pushNotif(`ลงประกาศ ${newItem.id} แล้ว`);
-          pinChosen=false;pickerMarker?.remove();suggestions.replaceChildren();byId('pickerCoordLabel').textContent='เลือกสถานที่หรือแตะแผนที่';document.getElementById('postForm').reset(); document.getElementById('verifyQ3Wrap').classList.add('hidden'); document.getElementById('addQ3Btn').classList.remove('hidden'); pendingPhotoData = ''; document.getElementById('postPhotoPreviewWrap').classList.add('hidden');
+          pinChosen=false;manualPoint=null;pickerMarker?.remove();suggestions.replaceChildren();byId('pickerCoordLabel').textContent='เลือกสถานที่หรือแตะแผนที่';document.getElementById('postForm').reset(); document.getElementById('verifyQ3Wrap').classList.add('hidden'); document.getElementById('addQ3Btn').classList.remove('hidden'); pendingPhotoData = ''; document.getElementById('postPhotoPreviewWrap').classList.add('hidden');
           setPostType('lost'); document.getElementById('postOverlay').classList.add('hidden');
           selectedItemId = newItem.id; renderAuthUI(); renderFeedAndMap();
           if (mainMap) mainMap.setView([newItem.lat, newItem.lng], 14, { animate: true });
