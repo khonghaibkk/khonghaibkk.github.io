@@ -233,7 +233,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
 
       <button id="authBtn" type="button" class="h-9 px-2 sm:px-3 bg-card hard-btn text-xs font-bold text-ink flex items-center gap-1">
         <span id="authDot" class="w-2 h-2 bg-muted"></span>
-        <span id="authLabel" class="max-w-[78px] sm:max-w-[110px] truncate">ชื่อของฉัน</span>
+        <span id="authLabel" class="max-w-[78px] sm:max-w-[110px] truncate">เข้าสู่ระบบ</span>
       </button>
 
       <button id="openPostBtn" type="button" class="h-9 px-2.5 sm:px-3.5 bg-ink hover:bg-neutral-800 text-taxi border-[1.5px] border-ink hard-shadow-sm text-xs font-bold flex items-center gap-1 shrink-0">
@@ -521,16 +521,16 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
   <div id="authOverlay" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-card border-2 border-ink hard-shadow overflow-hidden anim-in">
       <div class="px-4 py-3 border-b-[1.5px] border-ink bg-taxi flex items-center justify-between">
-        <h2 class="font-display text-sm font-bold text-ink">ชื่อที่ใช้ลงประกาศ</h2>
+        <h2 class="font-display text-sm font-bold text-ink">บัญชีและชื่อที่ใช้ลงประกาศ</h2>
         <button id="closeAuthBtn" type="button" class="w-7 h-7 bg-card hard-btn text-xs font-bold">✕</button>
       </div>
       <div class="p-4 space-y-3">
-<p class="text-sm">เบราว์เซอร์นี้จะจำชื่อไว้ใช้ครั้งถัดไป คนอื่นจะเห็นชื่อนี้ในประกาศของคุณ</p>
+<p class="text-sm">ชื่อที่ใช้จะปรากฏในประกาศ เลือกใช้โปรไฟล์ LINE หรือบันทึกชื่อเล่นในเบราว์เซอร์นี้</p>
         <div>
           <label for="authNameInput" class="block text-xs font-bold text-ink mb-1">ชื่อเล่น</label>
           <input id="authNameInput" type="text" maxlength="40" placeholder="ใส่ชื่อเล่น" class="w-full h-9 px-3 text-sm bg-paper border-[1.5px] border-ink text-ink">
         </div>
-<button id="saveNickname" type="button" class="h-11 w-full bg-taxi hard-btn text-sm font-bold">บันทึกชื่อ</button><p id="lineStatus" class="text-xs text-muted">ยังไม่เปิดให้เข้าสู่ระบบด้วย LINE</p><button hidden type="button" id="lineLogin" class="w-full bg-line text-white font-bold p-3">เข้าสู่ระบบด้วย LINE</button>
+<button id="saveNickname" type="button" class="h-11 w-full bg-taxi hard-btn text-sm font-bold">บันทึกชื่อ</button><p id="lineStatus" class="text-xs text-muted">กำลังตรวจสอบการเชื่อมต่อ LINE…</p><button hidden type="button" id="lineLogin" class="w-full bg-line text-white font-bold p-3">เข้าสู่ระบบด้วย LINE</button>
         <button id="logoutBtn" type="button" class="hidden h-9 w-full bg-card hard-btn text-xs font-bold text-lost">ลบชื่อที่จำไว้</button>
       </div>
     </div>
@@ -723,7 +723,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         try {
           const meta = {
             mineIds: state.mineIds || [],
-            user: state.user,
+            user: state.user.provider==='line' ? {...state.user,loggedIn:false,name:'',provider:''} : state.user,
             attemptsByItem: state.attemptsByItem,
             lockedItems: state.lockedItems,
             proofCodes: state.proofCodes,
@@ -914,7 +914,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
 
       function renderAuthUI() {
         document.getElementById('authDot').className = 'w-2 h-2 ' + (state.user.provider==='line' ? 'bg-line' : 'bg-muted');
-        document.getElementById('authLabel').textContent = state.user.loggedIn ? state.user.name : 'ชื่อของฉัน';
+        document.getElementById('authLabel').textContent = state.user.loggedIn ? state.user.name : 'เข้าสู่ระบบ';
         // Keep desktop-only 'เคสของฉัน' hidden on mobile to prevent header overflow
         document.getElementById('myPostsBtn').className = 'hidden sm:flex h-9 px-3 bg-card hard-btn text-xs font-bold text-ink items-center gap-1.5';
         document.getElementById('myPostsBadge').textContent = String(state.items.filter(i => i.isMine).length);
@@ -1456,8 +1456,8 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           if(n===2)requestAnimationFrame(()=>pickerMap?.invalidateSize());
         }
         // Public LIFF app ID only. A display name never authorizes database access.
-        const LIFF_ID='';
-        if(state.user.provider==='line')state.user.loggedIn=false;
+        const LIFF_ID='2013470929-j1ZVzAaD';
+        if(state.user.provider==='line') Object.assign(state.user,{loggedIn:false,provider:'',name:''});
         if(LIFF_ID){
           const sdk=document.createElement('script');
           sdk.src='https://static.line-scdn.net/liff/edge/2/sdk.js';
@@ -1474,7 +1474,12 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
               }
               const profile=await liff.getProfile();
               state.user={...state.user,name:profile.displayName,provider:'line',loggedIn:true};
-              saveState();renderAuthUI();byId('lineStatus').textContent='เชื่อมต่อ LINE แล้ว';
+              saveState();renderAuthUI();
+              byId('lineStatus').textContent='เชื่อมต่อ LINE แล้ว';
+              byId('saveNickname').hidden=true;
+              byId('authNameInput').parentElement.hidden=true;
+              byId('logoutBtn').textContent='ออกจากระบบ LINE บนเว็บนี้';
+              byId('logoutBtn').classList.remove('hidden');
             }catch{fail()}
           };
           document.head.append(sdk);
@@ -1765,7 +1770,15 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           state.user={...state.user,loggedIn:true,name,provider:'local'};
           saveState(); renderAuthUI(); document.getElementById('authOverlay').classList.add('hidden'); showToast('บันทึกชื่อในเบราว์เซอร์นี้แล้ว');
         };
-        document.getElementById('logoutBtn').addEventListener('click', () => { if(state.user.provider==='line' && window.liff?.isLoggedIn()) liff.logout(); state.user={...state.user,loggedIn:false,name:'',provider:''}; saveState(); renderAuthUI(); document.getElementById('authOverlay').classList.add('hidden'); showToast('ลบชื่อในเครื่องแล้ว'); });
+        document.getElementById('logoutBtn').addEventListener('click', () => { if(state.user.provider==='line'){
+            if(window.liff?.isLoggedIn()) liff.logout();
+            byId('lineStatus').textContent='';
+            byId('saveNickname').hidden=false;
+            byId('authNameInput').parentElement.hidden=false;
+            byId('logoutBtn').textContent='ลบชื่อที่จำไว้';
+            byId('lineLogin').hidden=false;
+            byId('lineLogin').onclick=()=>liff.isInClient()?location.reload():liff.login({redirectUri:location.origin+'/'});
+          } state.user={...state.user,loggedIn:false,name:'',provider:''}; saveState(); renderAuthUI(); document.getElementById('authOverlay').classList.add('hidden'); showToast('กลับสู่โหมดผู้เยี่ยมชมแล้ว'); });
 
         document.getElementById('myPostsBtn').addEventListener('click', openMyPosts);
         document.getElementById('mobileMyPostsBtn').addEventListener('click', openMyPosts);
