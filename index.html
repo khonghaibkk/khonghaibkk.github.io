@@ -1439,7 +1439,19 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         if(LIFF_ID){
           const sdk=document.createElement('script');
           sdk.src='https://static.line-scdn.net/liff/edge/2/sdk.js';
-          const fail=()=>{byId('lineStatus').textContent='เชื่อมต่อ LINE ไม่สำเร็จ ลองโหลดหน้าใหม่'};
+          const fail=()=>{
+            state.user.loggedIn=false;renderAuthUI();
+            byId('lineStatus').textContent='เชื่อมต่อ LINE ไม่สำเร็จ กรุณาเข้าสู่ระบบอีกครั้ง';
+            const retry=byId('lineLogin');
+            retry.hidden=false;
+            retry.onclick=()=>{
+              try{
+                if(!window.liff||liff.isInClient()){location.reload();return}
+                if(liff.isLoggedIn())liff.logout();
+                liff.login({redirectUri:location.origin+'/'});
+              }catch{location.reload()}
+            };
+          };
           sdk.onerror=fail;
           sdk.onload=async()=>{
             try{
