@@ -363,7 +363,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         <div class="flex items-center gap-1.5">
           <button id="openShareCardBtn" type="button" class="h-8 px-2.5 bg-taxi hard-btn text-[11px] font-bold text-ink">การ์ดแชร์</button>
           <button id="closeDetailBtn" type="button" class="w-8 h-8 bg-card hard-btn flex items-center justify-center text-ink font-bold">✕</button>
-        </div>
+        </div><p class="text-xs">ต้องเข้าสู่ระบบ LINE ก่อนส่งประกาศ รูปและรายละเอียดทั่วไปจะแสดงต่อสาธารณะ ห้ามใส่ข้อมูลส่วนตัว</p>
       </div>
       <div id="detailBody" class="flex-1 overflow-y-auto feed-scroll p-4 space-y-4"></div>
     </div>
@@ -495,7 +495,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
             <label class="block text-xs font-bold text-ink mb-1">เพิ่มรูป (ถ้ามี)</label>
             <input id="postPhoto" type="file" accept="image/*" class="block w-full text-xs text-muted">
             <label class="mt-2 flex items-center gap-2 text-xs text-ink cursor-pointer">
-              <input id="postBlur" type="checkbox"><span>เบลอภาพสาธารณะ (จะเห็นชัดหลังอนุมัติเปิดแชตเท่านั้น)</span>
+              <input id="postBlur" type="checkbox"><span>ซ่อนรูปจนกว่าจะอนุมัติคำขอ (รูปเอกสารจะถูกซ่อนเสมอ)</span>
             </label>
           </div>
           <div id="postPhotoPreviewWrap" class="hidden border-[1.5px] border-ink h-20 bg-paper flex items-center justify-center overflow-hidden">
@@ -518,20 +518,20 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
   </div>
 
   <!-- Zero-Cost LINE Login Modal -->
-  <div id="authOverlay" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+  <div id="authOverlay" class="fixed inset-0 z-[100] hidden bg-black/50 flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-card border-2 border-ink hard-shadow overflow-hidden anim-in">
       <div class="px-4 py-3 border-b-[1.5px] border-ink bg-taxi flex items-center justify-between">
         <h2 class="font-display text-sm font-bold text-ink">บัญชีและชื่อที่ใช้ลงประกาศ</h2>
         <button id="closeAuthBtn" type="button" class="w-7 h-7 bg-card hard-btn text-xs font-bold">✕</button>
       </div>
       <div class="p-4 space-y-3">
-<p class="text-sm">ชื่อที่ใช้จะปรากฏในประกาศ เลือกใช้โปรไฟล์ LINE หรือบันทึกชื่อเล่นในเบราว์เซอร์นี้</p>
-        <div>
+<p class="text-sm">เข้าสู่ระบบ LINE เพื่อลงประกาศหรือขอรับคืน ระบบจะบันทึกรหัสผู้ใช้ LINE และชื่อเพื่อจัดการเคส ชื่อโปรไฟล์จะแสดงบนประกาศ</p>
+        <div hidden>
           <label for="authNameInput" class="block text-xs font-bold text-ink mb-1">ชื่อเล่น</label>
           <input id="authNameInput" type="text" maxlength="40" placeholder="ใส่ชื่อเล่น" class="w-full h-9 px-3 text-sm bg-paper border-[1.5px] border-ink text-ink">
         </div>
-<button id="saveNickname" type="button" class="h-11 w-full bg-taxi hard-btn text-sm font-bold">บันทึกชื่อ</button><p id="lineStatus" class="text-xs text-muted">กำลังตรวจสอบการเชื่อมต่อ LINE…</p><button hidden type="button" id="lineLogin" class="w-full bg-line text-white font-bold p-3">เข้าสู่ระบบด้วย LINE</button>
-        <button id="logoutBtn" type="button" class="hidden h-9 w-full bg-card hard-btn text-xs font-bold text-lost">ลบชื่อที่จำไว้</button>
+<button hidden id="saveNickname" type="button" class="h-11 w-full bg-taxi hard-btn text-sm font-bold">บันทึกชื่อ</button><p id="lineStatus" class="text-xs text-muted">กำลังตรวจสอบการเชื่อมต่อ LINE…</p><button hidden type="button" id="lineLogin" class="w-full bg-line text-white font-bold p-3">เข้าสู่ระบบด้วย LINE</button>
+        <button id="logoutBtn" type="button" class="hidden h-9 w-full bg-card hard-btn text-xs font-bold text-lost">ออกจากระบบ LINE บนเว็บนี้</button>
       </div>
     </div>
   </div>
@@ -549,7 +549,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
       <div id="myPostsBody" class="flex-1 overflow-y-auto feed-scroll p-4 space-y-3"></div>
       <div class="px-4 py-2.5 border-t-[1.5px] border-ink bg-paper flex items-center justify-between text-xs">
         <button id="seedClaimDemoBtn" type="button" class="font-bold underline text-found">↻ รีเฟรชข้อมูลล่าสุด</button>
-        <button id="resetDemoBtn" type="button" class="font-bold underline text-muted">ล้างแคชเครื่อง</button>
+<span>จัดการเฉพาะเคสของบัญชี LINE นี้</span>
       </div>
     </div>
   </div>
@@ -649,7 +649,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
       <div class="p-4 text-xs text-ink space-y-2.5 leading-relaxed">
         <p><strong>1. พื้นที่กลางฟรี 100%:</strong> ของหาย.com เป็นเพียงบอร์ดจับคู่ข้อมูลใน กทม. ไม่รับโอนเงิน ไม่หักค่าคอม และไม่เก็บเลขบัตรประชาชน</p>
         <p><strong>2. ข้อมูลส่วนบุคคล:</strong> รูปถ่ายและข้อมูลจะถูกใช้เพื่อติดตามของหายเท่านั้น และจะซ่อนหมุดออกจากหน้าแรกทันทีเมื่อปิดเคส</p>
-        <p><strong>3. ความปลอดภัย:</strong> ห้ามโอนเงินมัดจำหรือค่าส่งก่อนเห็นของจริง หากเป็นของมีค่าสูงแนะนำให้ฝากที่ สน. ใกล้เคียง</p>
+        <p>เว็บนับยอดเปิดหน้ารายวัน เมื่อเข้า LINE จะเก็บรหัสบัญชี ชื่อโปรไฟล์ และเวลาใช้งานใน Supabase เพื่อยืนยันเจ้าของเคส ชื่อที่ใช้ลงประกาศและรายละเอียดทั่วไปแสดงต่อสาธารณะ คำตอบและแชตจำกัดให้คู่กรณีและผู้ดูแลระบบ</p><p><strong>3. ความปลอดภัย:</strong> ห้ามโอนเงินมัดจำหรือค่าส่งก่อนเห็นของจริง หากเป็นของมีค่าสูงแนะนำให้ฝากที่ สน. ใกล้เคียง</p>
       </div>
     </div>
   </div>
@@ -669,20 +669,17 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
       const BASE_COMMUNITY_RESOLVED = 0;
       let originPoint = null; const VICTORY_MONUMENT = [13.764722, 100.538611];
 
-      async function sbFetch(path, options = {}) {
-        const headers = Object.assign({
-          'apikey': SUPABASE_KEY,
-          'Authorization': 'Bearer ' + SUPABASE_KEY,
-          'Content-Type': 'application/json'
-        }, options.headers || {});
-        const res = await fetch(SUPABASE_URL + '/rest/v1/' + path, Object.assign({}, options, { headers }));
-        if (!res.ok) {
-          const errTxt = await res.text().catch(() => '');
-          throw new Error(`HTTP ${res.status}: ${errTxt}`);
-        }
-        if (res.status === 204) return null;
-        const txt = await res.text();
-        return txt ? JSON.parse(txt) : null;
+      let feedVersion=0;
+      async function api(action,p={}){
+        const token=action!=='visit'&&state.user.provider==='line'&&state.user.loggedIn?window.liff?.getIDToken():null;
+        if(!token&&!['visit','feed'].includes(action))throw Error('login');
+        const res=await fetch(SUPABASE_URL+'/functions/v1/kh-api',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({action,p,token})});
+        if(!res.ok)throw Error([401,403].includes(res.status)?'login':'save');
+        return res.json();
+      }
+      async function writeCase(action,p){
+        try{await api(action,p);return true}
+        catch(e){showToast(e.message==='login'?'กรุณาเข้าสู่ระบบด้วย LINE แล้วลองอีกครั้ง':'บันทึกไม่ได้ ลองตรวจข้อมูลและขนาดรูปแล้วส่งอีกครั้ง');return false}
       }
 
       const ZONES = {
@@ -759,7 +756,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           ownerName: r.owner_name || 'ผู้ใช้ทั่วไป',
           ownerThanks: Number(r.owner_thanks || 0),
           ownerTags: Array.isArray(r.owner_tags) ? r.owner_tags : [],
-          isMine: (state.mineIds || []).includes(r.id),
+          isMine: !!r.mine,
           resolved: Boolean(r.resolved),
           claims: claimsByItem[r.id] || []
         };
@@ -767,18 +764,17 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
 
       async function loadFromSupabase(showMsg = false) {
         try {
-          const [rows, claimRows, thankRows] = await Promise.all([
-            sbFetch('items?select=*&order=created_at.desc'),
-            sbFetch('claims?select=*&order=created_at.asc'),
-            sbFetch('thank_you_log?select=*&order=created_at.desc')
-          ]);
+          const version=++feedVersion;
+          const [rows,claimRows,thankRows]=await api('feed');
+          if(version!==feedVersion)return;
+
           const claimsByItem = {};
           (claimRows || []).forEach(c => {
             if (!claimsByItem[c.item_id]) claimsByItem[c.item_id] = [];
             claimsByItem[c.item_id].push({
               id: c.id,
               from: c.sender_name || 'ผู้ใช้ทั่วไป',
-              byMe: false,
+              byMe: !!c.by_me,
               answer: c.answer || '',
               photoData: c.photo_url || '',
               status: c.status || 'pending',
@@ -798,12 +794,13 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           }));
           const resolvedTotal = state.items.filter(i => i.resolved).length;
           document.getElementById('trustResolvedTotal').textContent = String(resolvedTotal);
+          state.user.resolvedCount=state.items.filter(i=>i.isMine&&i.resolved).length; if(activeChatRef)renderChatMessages();
           renderAuthUI();
           renderFeedAndMap();
-          if (showMsg) showToast('อัปเดตข้อมูลล่าสุดจากฐานข้อมูลแล้ว');
+          if (showMsg) showToast('อัปเดตข้อมูลล่าสุดจากฐานข้อมูลแล้ว');return true;
         } catch (err) {
-          console.warn('Supabase sync pending:', err && err.message);
-          if (showMsg) showToast('ยังเชื่อมฐานข้อมูลไม่ได้ (เช็กว่า Run SQL บน Supabase แล้ว)');
+          if(!state.items.length)document.getElementById('feedList').textContent='โหลดประกาศไม่ได้ กรุณารีเฟรชหน้าเว็บ';if(showMsg)showToast('โหลดข้อมูลไม่สำเร็จ ตรวจการเชื่อมต่อหรือเข้าสู่ระบบอีกครั้ง');return false;
+
         }
       }
 
@@ -1071,7 +1068,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         document.getElementById('detailBadge').textContent = meta.label;
         document.getElementById('detailCode').textContent = item.id;
 
-        const left = Math.max(0, MAX_ATTEMPTS - (state.attemptsByItem[item.id] || 0));
+        const left = Math.max(0, MAX_ATTEMPTS - item.claims.filter(c=>c.byMe).length);
         const locked = Boolean(state.lockedItems[item.id]);
         if (item.type === 'lost' && !state.proofCodes[item.id]) { state.proofCodes[item.id] = randomCode(); saveState(); }
         const myApprovedClaim = item.claims.find(c => c.byMe && c.status === 'approved');
@@ -1227,51 +1224,17 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         document.getElementById('detailOverlay').classList.remove('hidden');
       }
 
-      function handleClaimSubmit(item, answer) {
-        if (!answer) return;
+      async function handleClaimSubmit(item, answer) {
+        if(!state.user.loggedIn){byId('authBtn').click();return} if (!answer) return;
         const sender = state.user.loggedIn ? state.user.name : 'ผู้ใช้ทั่วไป';
         const attachedPhoto = pendingClaimPhotoData;
-        pendingClaimPhotoData = '';
+        const id='cl-'+crypto.randomUUID();
+        if(!await writeCase('claim',{id,item_id:item.id,answer,photo_url:attachedPhoto}))return;
+        pendingClaimPhotoData='';
+        await loadFromSupabase(true);
+        if(item.type==='lost')openChat(item.id,id);
+        else {showToast('ส่งคำตอบแล้ว รอผู้พบตรวจสอบ');openItemDetail(item.id,false)}
 
-        if (item.type === 'lost') {
-          const cl = {
-            id: 'cl-' + Date.now(), from: sender, byMe: true, answer, photoData: attachedPhoto,
-            status: 'approved',
-            messages: [
-              { who: 'me', text: `พบของแล้ว [โค้ด ${state.proofCodes[item.id] || ''}]: ${answer}`, photoData: attachedPhoto },
-              { who: 'other', text: 'ขอบคุณมากครับ! ได้รับรูปแล้ว สะดวกนัดเจอตรงไหนดี?' }
-            ]
-          };
-          item.claims.push(cl);
-          saveState();
-          sbFetch('claims', {
-            method: 'POST',
-            headers: { 'Prefer': 'return=minimal' },
-            body: JSON.stringify({ id: cl.id, item_id: item.id, sender_name: cl.from, answer: cl.answer, photo_url: cl.photoData || '', status: cl.status, messages: cl.messages })
-          }).catch(e => console.error(e));
-          pushNotif(`แจ้งพบ "${item.title}" พร้อมหลักฐานส่งถึงเจ้าของแล้ว`);
-          openChat(item.id, cl.id);
-          return;
-        }
-
-        // NO auto-reject / NO keyword scanning: always send every answer + photo to the finder!
-        const cl = {
-          id: 'cl-' + Date.now(), from: sender, byMe: true, answer, photoData: attachedPhoto,
-          status: 'pending',
-          messages: [{ who: 'other', text: answer, photoData: attachedPhoto }]
-        };
-        item.claims.push(cl);
-        state.attemptsByItem[item.id] = (state.attemptsByItem[item.id] || 0) + 1;
-        if (state.attemptsByItem[item.id] >= MAX_ATTEMPTS) state.lockedItems[item.id] = true;
-        saveState();
-        sbFetch('claims', {
-          method: 'POST',
-          headers: { 'Prefer': 'return=minimal' },
-          body: JSON.stringify({ id: cl.id, item_id: item.id, sender_name: cl.from, answer: cl.answer, photo_url: cl.photoData || '', status: cl.status, messages: cl.messages })
-        }).catch(e => console.error(e));
-        pushNotif(`ส่งคำตอบถึงผู้พบ "${item.title}" แล้ว (รอตรวจสอบด้วยตัวเอง)`);
-        showToast('ส่งคำตอบและรูปให้ผู้พบตรวจสอบแล้ว (ไม่มีการตัดทิ้งอัตโนมัติ)');
-        openItemDetail(item.id, false);
       }
       function closeDetail() { document.getElementById('detailOverlay').classList.add('hidden'); }
 
@@ -1293,33 +1256,25 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         box.innerHTML = (cl.messages || []).map(m => `<div class="flex ${m.who === 'me' ? 'justify-end' : 'justify-start'}"><div class="max-w-[82%] px-3 py-1.5 border border-ink text-xs space-y-1.5 ${m.who === 'me' ? 'bg-ink text-taxi' : 'bg-card text-ink'}">${m.photoData ? `<div class="border border-ink/40 bg-paper max-h-40 overflow-hidden"><img src="${m.photoData}" alt="รูปหลักฐาน" class="w-full max-h-40 object-contain"></div>` : ''}<div>${esc(m.text)}</div></div></div>`).join('');
         box.scrollTop = box.scrollHeight;
       }
-      function sendChatMessage(text) {
+      async function sendChatMessage(text) {
         if (!activeChatRef || !text.trim()) return;
         const item = state.items.find(i => i.id === activeChatRef.itemId);
         const cl = item && item.claims.find(c => c.id === activeChatRef.claimId);
         if (!cl) return;
-        cl.messages = cl.messages || [];
-        cl.messages.push({ who: 'me', text: text.trim() });
-        saveState(); renderChatMessages();
-        sbFetch('claims?id=eq.' + encodeURIComponent(cl.id), {
-          method: 'PATCH',
-          headers: { 'Prefer': 'return=minimal' },
-          body: JSON.stringify({ messages: cl.messages })
-        }).catch(e => console.error(e));
+        if(!await writeCase('message',{id:cl.id,text:text.trim()}))return;
+        if(byId('chatInput').value===text)byId('chatInput').value='';
+        await loadFromSupabase();
+
       }
 
-      function resolveItem(itemId) {
+      async function resolveItem(itemId) {
         const item = state.items.find(i => i.id === itemId);
         if (!item) return;
-        item.resolved = true;
-        state.user.resolvedCount = (state.user.resolvedCount || 0) + 1;
-        sbFetch('items?id=eq.' + encodeURIComponent(item.id), {
-          method: 'PATCH',
-          headers: { 'Prefer': 'return=minimal' },
-          body: JSON.stringify({ resolved: true })
-        }).catch(e => console.error(e));
+        if(!await writeCase('resolve',{id:item.id}))return;
+        item.resolved=true; state.user.resolvedCount++;
+
         if (selectedItemId === itemId) selectedItemId = null;
-        pendingThanksItem = { title: item.title, landmark: item.landmark, helper: item.ownerName || 'ผู้ช่วยเหลือ' };
+        pendingThanksItem = { id:item.id,title: item.title, landmark: item.landmark, helper: item.ownerName || 'ผู้ช่วยเหลือ' };
         selectedThanksTags = [];
         document.getElementById('thanksNoteInput').value = '';
         document.querySelectorAll('.thanks-tag-btn').forEach(b => b.className = 'thanks-tag-btn px-2 py-1 border border-ink bg-paper text-[11px] font-medium');
@@ -1361,25 +1316,25 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
                 ${c.status === 'pending' ? `<button data-approve="${esc(item.id)}|${esc(c.id)}" type="button" class="approve-btn h-7 px-2.5 bg-ink text-taxi text-[11px] font-bold">อนุมัติ &amp; เปิดแชต</button><button data-reject="${esc(item.id)}|${esc(c.id)}" type="button" class="reject-btn h-7 px-2.5 bg-card border border-ink text-lost text-[11px] font-bold">ไม่ใช่เจ้าของ</button>` : (c.status === 'approved' ? `<button data-openchat="${esc(item.id)}|${esc(c.id)}" type="button" class="openchat-btn h-7 px-2.5 bg-taxi border border-ink text-[11px] font-bold">เปิดแชต</button>` : '')}
               </div>
             </div>`).join('')}
-          </div>`).join('') : '<div class="p-6 text-center text-xs text-muted border-[1.5px] border-ink bg-paper">ยังไม่มีประกาศของคุณ กด "+ ลงประกาศ" หรือ "+ จำลองเคสที่มีคนทักมา"</div>';
+          </div>`).join('') : '<div class="p-6 text-center text-xs text-muted border-[1.5px] border-ink bg-paper">ยังไม่มีประกาศของคุณ กด "+ ลงประกาศ"</div>';
 
         body.querySelectorAll('.resolve-btn').forEach(b => b.addEventListener('click', () => resolveItem(b.dataset.resolve)));
-        body.querySelectorAll('.approve-btn').forEach(b => b.addEventListener('click', () => {
+        body.querySelectorAll('.approve-btn').forEach(b => b.addEventListener('click', async () => {
           const [iid, cid] = b.dataset.approve.split('|');
           const it = state.items.find(x => x.id === iid);
           const cl = it && it.claims.find(x => x.id === cid);
           if (!cl) return;
-          cl.status = 'approved';
-          cl.messages = [{ who: 'other', text: cl.answer }, { who: 'me', text: 'ข้อมูลตรงครับ นัดรับของกันได้เลย' }];
-          saveState(); openMyPosts();
+          if(await writeCase('review',{id:cid,status:'approved'})){await loadFromSupabase();openMyPosts()}
+
+
         }));
-        body.querySelectorAll('.reject-btn').forEach(b => b.addEventListener('click', () => {
+        body.querySelectorAll('.reject-btn').forEach(b => b.addEventListener('click', async () => {
           const [iid, cid] = b.dataset.reject.split('|');
           const it = state.items.find(x => x.id === iid);
           const cl = it && it.claims.find(x => x.id === cid);
           if (!cl) return;
-          cl.status = 'rejected';
-          saveState(); openMyPosts();
+          if(await writeCase('review',{id:cid,status:'rejected'})){await loadFromSupabase();openMyPosts()}
+
         }));
         body.querySelectorAll('.openchat-btn').forEach(b => b.addEventListener('click', () => {
           const [iid, cid] = b.dataset.openchat.split('|');
@@ -1457,6 +1412,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         }
         // Public LIFF app ID only. A display name never authorizes database access.
         const LIFF_ID='2013470929-j1ZVzAaD';
+        if(state.user.provider!=='line')Object.assign(state.user,{loggedIn:false,name:''});
         if(state.user.provider==='line') Object.assign(state.user,{loggedIn:false,provider:'',name:''});
         if(LIFF_ID){
           const sdk=document.createElement('script');
@@ -1472,8 +1428,9 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
                 byId('lineLogin').onclick=()=>liff.login({redirectUri:location.origin+'/'});
                 return;
               }
-              const profile=await liff.getProfile();
+              if(!liff.getIDToken()) throw Error('openid'); const profile=await liff.getProfile();
               state.user={...state.user,name:profile.displayName,provider:'line',loggedIn:true};
+              if(await loadFromSupabase(true)===false){state.user.loggedIn=false;renderAuthUI();throw Error('login')}
               saveState();renderAuthUI();
               byId('lineStatus').textContent='เชื่อมต่อ LINE แล้ว';
               byId('saveNickname').hidden=true;
@@ -1486,6 +1443,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         }
       document.addEventListener('DOMContentLoaded', () => {
         initMainMap(); renderAuthUI(); renderNotifs(); renderFeedAndMap(); loadFromSupabase(false); setInterval(() => loadFromSupabase(false), 30000);
+        api('visit').catch(()=>{});
 
         document.querySelectorAll('.status-pill').forEach(b => b.addEventListener('click', () => { filters.status = b.dataset.status; syncFilterUI(); renderFeedAndMap(); }));
         document.querySelectorAll('.zone-pill').forEach(b => b.addEventListener('click', () => {
@@ -1541,7 +1499,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           },()=>{near.disabled=false;near.textContent='◎ ใกล้ฉัน';showToast('ไม่พบตำแหน่ง ลองเลือกย่านด้วยตัวเอง')},{timeout:10000});
         };
         document.getElementById('openPostBtn').addEventListener('click', () => {
-          document.getElementById('postOverlay').classList.remove('hidden');
+          if(!state.user.loggedIn){byId('authBtn').click();return} document.getElementById('postOverlay').classList.remove('hidden');
           goStep(1);
           setTimeout(() => {
             if (!pickerMap && typeof L !== 'undefined') {
@@ -1684,7 +1642,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           const r = new FileReader(); r.onload = () => { pendingPhotoData = r.result; const im = document.getElementById('postPhotoPreview'); im.src = pendingPhotoData; im.classList.toggle('blurred-photo', document.getElementById('postBlur').checked); document.getElementById('postPhotoPreviewWrap').classList.remove('hidden'); }; r.readAsDataURL(f);
         });
         document.getElementById('postBlur').addEventListener('change', e => document.getElementById('postPhotoPreview').classList.toggle('blurred-photo', e.target.checked));
-        document.getElementById('postForm').addEventListener('submit', e => {
+        document.getElementById('postForm').addEventListener('submit', async e => {
           e.preventDefault();
           if(step<3){
             const field=byId(step===1?'postTitle':'postLandmark');
@@ -1702,7 +1660,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
             }
           }
           const newItem = {
-            id: 'BKK-' + String(Math.floor(107 + Math.random() * 880)),
+            id: 'BKK-'+crypto.randomUUID(),
             type: activePostType, zone: 'all', title: document.getElementById('postTitle').value.trim(),
             category: document.getElementById('postCategory').value, landmark: document.getElementById('postLandmark').value.trim(),
             lat: pickedLatLng[0], lng: pickedLatLng[1], createdAt: Date.now(), description: [document.getElementById('eventDay').value.split('-').reverse().join('/'),document.getElementById('eventTime').value,document.getElementById('postDesc').value.trim()].filter(Boolean).join(' • '),
@@ -1720,14 +1678,8 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
             caseRef: (activePostType === 'safe_drop' || activeCustody === 'police') ? document.getElementById('postCaseRef').value.trim() : '',
             ownerName: state.user.loggedIn ? state.user.name : 'ผู้ใช้ทั่วไป', ownerThanks: 0, ownerTags: [], isMine: true, resolved: false, claims: []
           };
-          state.mineIds = state.mineIds || [];
-          state.mineIds.push(newItem.id);
-          state.items.unshift(newItem);
-          saveState();
-          sbFetch('items', {
-            method: 'POST',
-            headers: { 'Prefer': 'return=minimal' },
-            body: JSON.stringify({
+          byId('postNext').disabled=true;
+          const ok=await writeCase('post',{
               id: newItem.id,
               type: newItem.type,
               zone: newItem.zone,
@@ -1747,9 +1699,11 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
               case_ref: newItem.caseRef,
               owner_name: newItem.ownerName,
               resolved: false
-            })
-          }).then(() => showToast('บันทึกประกาศขึ้นฐานข้อมูลจริงแล้ว!'))
-            .catch(err => { console.warn(err && err.message); showToast('บันทึกฐานข้อมูลไม่สำเร็จ กรุณาลองใหม่'); });
+          });
+          byId('postNext').disabled=false;
+          if(!ok)return;
+          state.items.unshift(newItem);
+
           pushNotif(`ลงประกาศ ${newItem.id} แล้ว`);
           document.getElementById('postForm').reset(); document.getElementById('verifyQ3Wrap').classList.add('hidden'); document.getElementById('addQ3Btn').classList.remove('hidden'); pendingPhotoData = ''; document.getElementById('postPhotoPreviewWrap').classList.add('hidden');
           setPostType('lost'); document.getElementById('postOverlay').classList.add('hidden');
@@ -1764,33 +1718,15 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           document.getElementById('authOverlay').classList.remove('hidden');
         });
         document.getElementById('closeAuthBtn').addEventListener('click', () => document.getElementById('authOverlay').classList.add('hidden'));
-        byId('saveNickname').onclick=()=>{
-          const name=byId('authNameInput').value.trim();
-          if(!name){byId('authNameInput').focus();return showToast('ใส่ชื่อเล่นก่อนบันทึก')}
-          state.user={...state.user,loggedIn:true,name,provider:'local'};
-          saveState(); renderAuthUI(); document.getElementById('authOverlay').classList.add('hidden'); showToast('บันทึกชื่อในเบราว์เซอร์นี้แล้ว');
-        };
-        document.getElementById('logoutBtn').addEventListener('click', () => { if(state.user.provider==='line'){
-            if(window.liff?.isLoggedIn()) liff.logout();
-            byId('lineStatus').textContent='';
-            byId('saveNickname').hidden=false;
-            byId('authNameInput').parentElement.hidden=false;
-            byId('logoutBtn').textContent='ลบชื่อที่จำไว้';
-            byId('lineLogin').hidden=false;
-            byId('lineLogin').onclick=()=>liff.isInClient()?location.reload():liff.login({redirectUri:location.origin+'/'});
-          } state.user={...state.user,loggedIn:false,name:'',provider:''}; saveState(); renderAuthUI(); document.getElementById('authOverlay').classList.add('hidden'); showToast('กลับสู่โหมดผู้เยี่ยมชมแล้ว'); });
 
+        byId('logoutBtn').onclick=()=>{if(window.liff?.isLoggedIn())liff.logout();location.reload()};
         document.getElementById('myPostsBtn').addEventListener('click', openMyPosts);
         document.getElementById('mobileMyPostsBtn').addEventListener('click', openMyPosts);
         document.getElementById('closeMyPostsBtn').addEventListener('click', () => document.getElementById('myPostsOverlay').classList.add('hidden'));
         document.getElementById('seedClaimDemoBtn').addEventListener('click', () => { loadFromSupabase(true); document.getElementById('myPostsOverlay').classList.add('hidden'); });
-        document.getElementById('resetDemoBtn').addEventListener('click', () => {
-          state = JSON.parse(JSON.stringify(defaultState)); state.items = createSeedItems(); saveState();
-          selectedItemId = null; renderAuthUI(); renderNotifs(); renderFeedAndMap(); document.getElementById('myPostsOverlay').classList.add('hidden'); showToast('รีเซ็ตข้อมูลแล้ว');
-        });
 
         document.getElementById('closeChatBtn').addEventListener('click', () => document.getElementById('chatOverlay').classList.add('hidden'));
-        document.getElementById('chatForm').addEventListener('submit', e => { e.preventDefault(); const i = document.getElementById('chatInput'); sendChatMessage(i.value); i.value = ''; });
+        document.getElementById('chatForm').addEventListener('submit', e => { e.preventDefault(); const i = document.getElementById('chatInput'); sendChatMessage(i.value); });
         document.querySelectorAll('.quick-msg').forEach(b => b.addEventListener('click', () => sendChatMessage(b.dataset.quick)));
         document.getElementById('chatResolveBtn').addEventListener('click', () => { if (activeChatRef) resolveItem(activeChatRef.itemId); });
 
@@ -1801,7 +1737,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           if (idx >= 0) { selectedThanksTags.splice(idx, 1); b.className = 'thanks-tag-btn px-2 py-1 border border-ink bg-paper text-[11px] font-medium'; }
           else if (selectedThanksTags.length < 3) { selectedThanksTags.push(t); b.className = 'thanks-tag-btn px-2 py-1 border border-ink bg-taxi text-ink text-[11px] font-bold'; }
         }));
-        document.getElementById('submitThanksBtn').addEventListener('click', () => {
+        document.getElementById('submitThanksBtn').addEventListener('click', async () => {
           const tyEntry = {
             id: 'ty-' + Date.now(), helper: (pendingThanksItem && pendingThanksItem.helper) || 'พลเมืองดี',
             from: state.user.loggedIn ? state.user.name : 'เจ้าของสิ่งของ', itemTitle: (pendingThanksItem && pendingThanksItem.title) || 'ของหาย',
@@ -1809,12 +1745,9 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
             tags: selectedThanksTags.length ? selectedThanksTags.slice() : ['ของครบสมบูรณ์'],
             note: document.getElementById('thanksNoteInput').value.trim(), ts: Date.now()
           };
-          state.thankYouLog.unshift(tyEntry);
-          sbFetch('thank_you_log', {
-            method: 'POST',
-            headers: { 'Prefer': 'return=minimal' },
-            body: JSON.stringify({ id: tyEntry.id, helper_name: tyEntry.helper, from_name: tyEntry.from, item_title: tyEntry.itemTitle, landmark: tyEntry.landmark, tags: tyEntry.tags, note: tyEntry.note })
-          }).catch(e => console.error(e));
+          if(!await writeCase('thanks',{item_id:pendingThanksItem?.id,helper_name:tyEntry.helper,tags:tyEntry.tags,note:tyEntry.note}))return;
+          await loadFromSupabase();
+
           saveState(); document.getElementById('thanksOverlay').classList.add('hidden'); openThankYouWall();
         });
         document.getElementById('closeThanksBtn').addEventListener('click', () => document.getElementById('thanksOverlay').classList.add('hidden'));
