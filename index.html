@@ -68,7 +68,23 @@
     }
 
     /* Map styling */
-    .bkk-tiles { filter: grayscale(0.42) contrast(1.06) brightness(1.02); }
+    .bkk-tiles{filter:grayscale(.88) contrast(.85) brightness(1.1)}
+    #postOverlay{background:rgba(15,17,20,.48);backdrop-filter:blur(5px)}
+    #postOverlay>div,#authOverlay>div{border-radius:16px;box-shadow:0 12px 50px #1113}
+    #postOverlay [hidden],#authOverlay [hidden]{display:none!important}
+    #postForm{padding:20px}
+    #postForm :is(input:not([type=checkbox]),textarea,select){background:white;border:1px solid #bdbdb6;border-radius:8px;padding:9px;min-width:0;height:auto}
+    #postForm label{font-size:14px;line-height:1.6}
+    #postForm button,#postForm .bg-paper,#pickerMap{border-radius:8px}
+    #postForm .pickzone-btn{padding:5px 10px;border:none;font-size:13px}
+    #postForm .ptype-btn{font-size:14px;min-height:42px}
+    #postForm .ptype-btn:not(.bg-card){background:#111;color:#ffd400}
+    #postNav{position:sticky;bottom:-20px;background:white;padding:14px 0 20px;z-index:500;border-top:1px solid #ddd;justify-content:space-between}
+    #postNav button{height:44px;box-shadow:none;font-size:15px}
+    #postForm label:has(#postHasReward){border:none;border-radius:10px;padding:14px}
+    #postForm input[type=checkbox]{width:18px;height:18px;flex-shrink:0;accent-color:#111}
+    #postForm input::file-selector-button{background:#ffd400;border:none;border-radius:6px;padding:6px 12px}
+    #mapPanel .hard-btn{border:1px solid #ccc;box-shadow:0 2px 6px #0002;border-radius:8px;height:36px}
     .leaflet-container {
       font-family: 'IBM Plex Sans Thai', sans-serif;
       background: #E2E2DC;
@@ -165,7 +181,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
 #railBtn[aria-pressed=false]{background:white}
 #mainMap .leaflet-control-attribution{font-size:9px}
 @media(max-width:560px){#mapPanel>.bottom-5{bottom:34px}#mainMap .leaflet-control-attribution{max-width:94vw}}
-</style></head>
+.district-label{pointer-events:none!important;text-align:center;font:700 14px/22px sans-serif;color:#373737;text-shadow:0 0 3px white,0 0 5px white,1px 1px white,-1px -1px white}</style></head>
 <body class="h-screen overflow-hidden flex flex-col">
 
   <!-- Bold Signal Header -->
@@ -203,7 +219,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         </button>
         <div id="notifPanel" class="hidden absolute right-0 top-11 w-72 sm:w-80 bg-card border-2 border-ink hard-shadow z-50 overflow-hidden anim-in">
           <div class="px-3 py-2 border-b-[1.5px] border-ink bg-paper flex items-center justify-between">
-            <span class="text-xs font-bold text-ink">แจ้งเตือน (LINE OA)</span>
+            <span class="text-xs font-bold text-ink">การแจ้งเตือน</span>
             <button id="clearNotifBtn" type="button" class="text-[11px] font-semibold underline text-ink">อ่านแล้ว</button>
           </div>
           <div id="notifList" class="max-h-64 overflow-y-auto feed-scroll divide-y divide-ink/15"></div>
@@ -217,7 +233,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
 
       <button id="authBtn" type="button" class="h-9 px-2 sm:px-3 bg-card hard-btn text-xs font-bold text-ink flex items-center gap-1">
         <span id="authDot" class="w-2 h-2 bg-muted"></span>
-        <span id="authLabel" class="max-w-[78px] sm:max-w-[110px] truncate">เข้าสู่ระบบ</span>
+        <span id="authLabel" class="max-w-[78px] sm:max-w-[110px] truncate">ชื่อของฉัน</span>
       </button>
 
       <button id="openPostBtn" type="button" class="h-9 px-2.5 sm:px-3.5 bg-ink hover:bg-neutral-800 text-taxi border-[1.5px] border-ink hard-shadow-sm text-xs font-bold flex items-center gap-1 shrink-0">
@@ -307,7 +323,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
 
       <!-- Minimal Launch Footer (PDPA / Zero-Cost Note) -->
       <div class="bg-card border-t-[1.5px] border-ink px-3 py-1.5 flex items-center justify-between text-[10.5px] text-muted shrink-0">
-        <span>บริการฟรี ไม่รับพักเงิน • นัดส่งมอบปลอดภัย</span>
+        <span>บริการฟรี ไม่รับโอนเงิน • นัดส่งมอบปลอดภัย</span>
         <button id="openPdpaBtn" type="button" class="underline font-semibold text-ink">PDPA &amp; กติกา</button>
       </div>
     </section>
@@ -358,12 +374,13 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
     <div class="w-full max-w-xl bg-card border-2 border-ink hard-shadow max-h-[92vh] flex flex-col overflow-hidden anim-in">
       <div class="h-13 px-4 py-3 border-b-[1.5px] border-ink bg-taxi flex items-center justify-between shrink-0">
         <div>
-          <h2 class="font-display text-[15px] font-bold text-ink">ลงประกาศใหม่ (ฟรี 0 บาท)</h2>
-          <p class="text-[11px] text-ink/80">ไม่โชว์เบอร์โทร • ใช้คำถามยืนยันป้องกันสวมรอย</p>
+<h2 id="stepTitle" class="text-lg font-bold"></h2>
+<p id="stepCount" class="text-xs"></p>
         </div>
         <button id="closePostBtn" type="button" class="w-8 h-8 bg-card hard-btn text-ink font-bold">✕</button>
       </div>
-      <form id="postForm" class="flex-1 overflow-y-auto feed-scroll p-4 space-y-3.5">
+      <form novalidate id="postForm" class="flex-1 overflow-y-auto feed-scroll p-4 space-y-3.5">
+<section data-step="1" class="space-y-4">
         <div class="grid grid-cols-3 gap-2">
           <button type="button" data-ptype="lost" class="ptype-btn py-2 border-[1.5px] border-ink text-xs font-bold bg-lost text-white">ของหาย</button>
           <button type="button" data-ptype="found" class="ptype-btn py-2 border-[1.5px] border-ink text-xs font-bold bg-card text-ink">ของที่พบ</button>
@@ -387,7 +404,11 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
             </select>
           </div>
         </div>
+          <label for="postDesc" class="block text-xs font-bold text-ink mb-1">รายละเอียดเพิ่มเติม</label>
+          <textarea id="postDesc" rows="2" placeholder="ลักษณะทั่วไป เก็บจุดสังเกตบางอย่างไว้ยืนยันเจ้าของ" class="w-full px-3 py-2 text-sm bg-paper border-[1.5px] border-ink text-ink resize-none"></textarea>
+</section>
 
+<section data-step="2" class="space-y-4">
         <div>
           <div class="flex items-center justify-between mb-1">
             <label for="postLandmark" class="text-xs font-bold text-ink">จุดที่หาย/พบ *</label>
@@ -404,7 +425,9 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           </div>
           <div id="pickerMap" class="w-full border-[1.5px] border-ink overflow-hidden" style="height: 175px;"></div>
         </div>
+</section>
 
+<section data-step="3" class="space-y-4">
         <!-- Current Custody Selector (Separates "Where Found" vs "Where Item Is Now") -->
         <div id="custodyWrap" class="hidden p-3 bg-paper border-[1.5px] border-ink space-y-2.5">
           <div class="text-xs font-bold text-ink">ตอนนี้ของอยู่ที่ไหน? (แยกจากจุดที่พบ)</div>
@@ -456,16 +479,20 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           </div>
           <div class="text-[10.5px] text-muted">ต้องตั้งอย่างน้อย 2 ข้อ (สูงสุด 3 ข้อ) • คำตอบทั้งหมดส่งให้คุณอ่านเอง ไม่มีการตัดทิ้งอัตโนมัติ</div>
         </div>
+</section>
 
+<section data-step="2" class="space-y-4">
         <div>
           <div class="grid grid-cols-2 gap-2 mb-3 text-xs font-bold"><label>วันที่หาย / พบ<input type="date" id="eventDay" class="w-full border border-black p-2 block"></label><label>เวลาโดยประมาณ<input type="time" id="eventTime" class="w-full border border-black p-2 block"></label></div>
-          <label for="postDesc" class="block text-xs font-bold text-ink mb-1">รายละเอียดเพิ่มเติม</label>
-          <textarea id="postDesc" rows="2" placeholder="ลักษณะทั่วไป เก็บจุดสังเกตบางอย่างไว้ยืนยันเจ้าของ" class="w-full px-3 py-2 text-sm bg-paper border-[1.5px] border-ink text-ink resize-none"></textarea>
-        </div>
 
+
+        </div>
+</section>
+
+<section data-step="3" class="space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
           <div>
-            <label class="block text-xs font-bold text-ink mb-1">รูปประกอบ (แสดงเต็มไม่ตัดขอบ)</label>
+            <label class="block text-xs font-bold text-ink mb-1">เพิ่มรูป (ถ้ามี)</label>
             <input id="postPhoto" type="file" accept="image/*" class="block w-full text-xs text-muted">
             <label class="mt-2 flex items-center gap-2 text-xs text-ink cursor-pointer">
               <input id="postBlur" type="checkbox"><span>เบลอภาพสาธารณะ (จะเห็นชัดหลังอนุมัติเปิดแชตเท่านั้น)</span>
@@ -478,12 +505,13 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
 
         <label class="flex items-start gap-2 p-2.5 bg-taxi/25 border-[1.5px] border-ink cursor-pointer text-xs">
           <input id="postHasReward" type="checkbox" class="mt-0.5">
-          <span><strong>มีสินน้ำใจ (ตกลงกันเองหน้างาน)</strong> — เว็บไม่รับพักเงินและไม่โชว์ยอดเงินบนแผนที่</span>
+<span><strong>มีสินน้ำใจให้ผู้พบ</strong><br>มอบให้เมื่อได้รับของคืน ไม่ต้องระบุจำนวนเงิน</span>
         </label>
+</section>
 
-        <div class="flex justify-end gap-2 pt-1">
+        <div id="postNav" class="flex justify-end gap-2 pt-1">
           <button id="cancelPostBtn" type="button" class="h-9 px-4 bg-card hard-btn text-xs font-bold">ยกเลิก</button>
-          <button type="submit" class="h-9 px-5 bg-ink text-taxi hard-btn text-xs font-bold">ปักหมุดลงประกาศ</button>
+<button id="postNext" type="submit" class="bg-ink text-taxi px-6 font-bold">ถัดไป</button>
         </div>
       </form>
     </div>
@@ -493,17 +521,17 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
   <div id="authOverlay" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-card border-2 border-ink hard-shadow overflow-hidden anim-in">
       <div class="px-4 py-3 border-b-[1.5px] border-ink bg-taxi flex items-center justify-between">
-        <h2 class="font-display text-sm font-bold text-ink">เข้าสู่ระบบ (ใช้ LINE ฟรี)</h2>
+        <h2 class="font-display text-sm font-bold text-ink">ชื่อที่ใช้ลงประกาศ</h2>
         <button id="closeAuthBtn" type="button" class="w-7 h-7 bg-card hard-btn text-xs font-bold">✕</button>
       </div>
       <div class="p-4 space-y-3">
-        <p class="text-xs text-muted leading-relaxed">ระยะแรกใช้แค่ <strong>LINE Login</strong> เพื่อประหยัดค่า SMS OTP และแจ้งเตือนกลับทางแชตได้ทันที</p>
+<p class="text-sm">เบราว์เซอร์นี้จะจำชื่อไว้ใช้ครั้งถัดไป คนอื่นจะเห็นชื่อนี้ในประกาศของคุณ</p>
         <div>
-          <label for="authNameInput" class="block text-xs font-bold text-ink mb-1">ชื่อโปรไฟล์</label>
-          <input id="authNameInput" type="text" value="ชญานี พ." class="w-full h-9 px-3 text-sm bg-paper border-[1.5px] border-ink text-ink">
+          <label for="authNameInput" class="block text-xs font-bold text-ink mb-1">ชื่อเล่น</label>
+          <input id="authNameInput" type="text" maxlength="40" placeholder="ใส่ชื่อเล่น" class="w-full h-9 px-3 text-sm bg-paper border-[1.5px] border-ink text-ink">
         </div>
-        <button id="loginLineBtn" type="button" class="h-10 w-full bg-line text-white hard-btn text-sm font-bold">เข้าสู่ระบบด้วย LINE</button>
-        <button id="logoutBtn" type="button" class="hidden h-9 w-full bg-card hard-btn text-xs font-bold text-lost">ออกจากระบบ</button>
+<button id="saveNickname" type="button" class="h-11 w-full bg-taxi hard-btn text-sm font-bold">บันทึกชื่อ</button><p id="lineStatus" class="text-xs text-muted">ยังไม่เปิดให้เข้าสู่ระบบด้วย LINE</p><button hidden type="button" id="lineLogin" class="w-full bg-line text-white font-bold p-3">เข้าสู่ระบบด้วย LINE</button>
+        <button id="logoutBtn" type="button" class="hidden h-9 w-full bg-card hard-btn text-xs font-bold text-lost">ลบชื่อที่จำไว้</button>
       </div>
     </div>
   </div>
@@ -619,7 +647,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         <button id="closePdpaBtn" type="button" class="w-7 h-7 bg-card hard-btn text-xs font-bold">✕</button>
       </div>
       <div class="p-4 text-xs text-ink space-y-2.5 leading-relaxed">
-        <p><strong>1. พื้นที่กลางฟรี 100%:</strong> ของหาย.com เป็นเพียงบอร์ดจับคู่ข้อมูลใน กทม. ไม่รับพักเงิน ไม่หักค่าคอม และไม่เก็บเลขบัตรประชาชน</p>
+        <p><strong>1. พื้นที่กลางฟรี 100%:</strong> ของหาย.com เป็นเพียงบอร์ดจับคู่ข้อมูลใน กทม. ไม่รับโอนเงิน ไม่หักค่าคอม และไม่เก็บเลขบัตรประชาชน</p>
         <p><strong>2. ข้อมูลส่วนบุคคล:</strong> รูปถ่ายและข้อมูลจะถูกใช้เพื่อติดตามของหายเท่านั้น และจะซ่อนหมุดออกจากหน้าแรกทันทีเมื่อปิดเคส</p>
         <p><strong>3. ความปลอดภัย:</strong> ห้ามโอนเงินมัดจำหรือค่าส่งก่อนเห็นของจริง หากเป็นของมีค่าสูงแนะนำให้ฝากที่ สน. ใกล้เคียง</p>
       </div>
@@ -835,17 +863,29 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         if (typeof L === 'undefined') return;
         mainMap = L.map('mainMap', { center: [13.760, 100.546], zoom: 13, zoomControl: false });
         L.control.zoom({ position: 'topright' }).addTo(mainMap);
-        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-          attribution: 'Tiles &copy; Esri', maxZoom: 17, className: 'bkk-tiles'
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Tiles &copy; Esri', maxZoom: 17, maxNativeZoom:16, className: 'bkk-tiles'
         }).addTo(mainMap);
         itemMarkersLayer = L.layerGroup().addTo(mainMap);
         stationMarkersLayer = L.layerGroup().addTo(mainMap);
         mainMap.attributionControl.addAttribution('<a href="https://data.bangkok.go.th/dataset/policestation">สน. กทม.</a> · ราง © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL)');
         const railLayer=L.layerGroup().addTo(mainMap);
         for(const [name,color,paths] of RAIL_LINES){
-          L.polyline(paths,{color:'#fff',weight:7,interactive:false}).addTo(railLayer);
-          L.polyline(paths,{color,weight:4,opacity:.95}).bindTooltip(name,{sticky:true}).bindPopup(name).addTo(railLayer);
+          L.polyline(paths,{color:'#fff',weight:5,interactive:false}).addTo(railLayer);
+          L.polyline(paths,{color,weight:3,opacity:.88}).bindTooltip(name,{sticky:true}).bindPopup(name).addTo(railLayer);
         }
+        const labels=L.layerGroup();
+        Object.values(ZONES).filter(z=>z.lat&&z.lng).forEach(z=>{
+          L.marker([z.lat,z.lng],{interactive:false,keyboard:false,pane:'overlayPane',
+            icon:L.divIcon({className:'district-label',html:esc(z.name),iconSize:[96,22],iconAnchor:[48,29]})
+          }).addTo(labels);
+        });
+        function syncDistricts(){
+          if(mainMap.getZoom()>=13)labels.addTo(mainMap);
+          else labels.remove();
+        }
+        mainMap.on('zoomend',syncDistricts);
+        syncDistricts();
         const railBtn=document.getElementById('railBtn');
         railBtn.onclick=()=>{
           const active=!mainMap.hasLayer(railLayer);
@@ -873,8 +913,8 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
       }
 
       function renderAuthUI() {
-        document.getElementById('authDot').className = 'w-2 h-2 ' + (state.user.loggedIn ? 'bg-line' : 'bg-muted');
-        document.getElementById('authLabel').textContent = state.user.loggedIn ? state.user.name : 'เข้าสู่ระบบ';
+        document.getElementById('authDot').className = 'w-2 h-2 ' + (state.user.provider==='line' ? 'bg-line' : 'bg-muted');
+        document.getElementById('authLabel').textContent = state.user.loggedIn ? state.user.name : 'ชื่อของฉัน';
         // Keep desktop-only 'เคสของฉัน' hidden on mobile to prevent header overflow
         document.getElementById('myPostsBtn').className = 'hidden sm:flex h-9 px-3 bg-card hard-btn text-xs font-bold text-ink items-center gap-1.5';
         document.getElementById('myPostsBadge').textContent = String(state.items.filter(i => i.isMine).length);
@@ -1113,7 +1153,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           <div>
             <h2 class="font-display text-lg font-bold text-ink leading-snug">${esc(item.title)}</h2>
             <div class="mt-1 text-xs text-muted">${esc(item.landmark)} • <span class="font-mono">${timeAgo(item.createdAt)}</span></div>
-            ${item.hasRewardTag ? '<div class="mt-2 inline-block px-2 py-0.5 border border-ink bg-taxi text-ink text-[11px] font-bold">มีสินน้ำใจ (ตกลงกันเองหน้างาน)</div>' : ''}
+            ${item.hasRewardTag ? '<div class="mt-2 inline-block px-2 py-0.5 border border-ink bg-taxi text-ink text-[11px] font-bold">เจ้าของมีสินน้ำใจให้</div>' : ''}
           </div>
           <p class="text-sm leading-relaxed">${esc(item.description || '-')}</p>
           ${item.type === 'safe_drop' || item.custodyType === 'police' ? `<div class="p-3 bg-ink text-taxi border-[1.5px] border-ink text-xs space-y-0.5">
@@ -1402,6 +1442,43 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         else if (type === 'found') setCustody(activeCustody);
       }
 
+        const byId=id=>document.getElementById(id);
+        let step=1;
+        function goStep(n){
+          step=n;
+          byId('postForm').querySelectorAll('[data-step]').forEach(el=>el.hidden=Number(el.dataset.step)!==n);
+          byId('stepTitle').textContent=['','ข้อมูลสิ่งของ','สถานที่และเวลา',activePostType==='lost'?'รูปและสินน้ำใจ (ถ้ามี)':'การคืนของและรูปภาพ'][n];
+          byId('stepCount').textContent='ขั้นที่ '+n+' จาก 3';
+          byId('cancelPostBtn').textContent=n===1?'ยกเลิก':'ย้อนกลับ';
+          byId('postNext').textContent=n===3?'ลงประกาศฟรี':'ถัดไป →';
+          byId('postHasReward').closest('label').hidden=activePostType!=='lost';
+          byId('postForm').scrollTop=0;
+          if(n===2)requestAnimationFrame(()=>pickerMap?.invalidateSize());
+        }
+        // Public LIFF app ID only. A display name never authorizes database access.
+        const LIFF_ID='';
+        if(state.user.provider==='line')state.user.loggedIn=false;
+        if(LIFF_ID){
+          const sdk=document.createElement('script');
+          sdk.src='https://static.line-scdn.net/liff/edge/2/sdk.js';
+          const fail=()=>{byId('lineStatus').textContent='เชื่อมต่อ LINE ไม่สำเร็จ ลองโหลดหน้าใหม่'};
+          sdk.onerror=fail;
+          sdk.onload=async()=>{
+            try{
+              await liff.init({liffId:LIFF_ID});
+              byId('lineStatus').textContent='';
+              if(!liff.isLoggedIn()){
+                byId('lineLogin').hidden=false;
+                byId('lineLogin').onclick=()=>liff.login({redirectUri:location.origin+'/'});
+                return;
+              }
+              const profile=await liff.getProfile();
+              state.user={...state.user,name:profile.displayName,provider:'line',loggedIn:true};
+              saveState();renderAuthUI();byId('lineStatus').textContent='เชื่อมต่อ LINE แล้ว';
+            }catch{fail()}
+          };
+          document.head.append(sdk);
+        }
       document.addEventListener('DOMContentLoaded', () => {
         initMainMap(); renderAuthUI(); renderNotifs(); renderFeedAndMap(); loadFromSupabase(false); setInterval(() => loadFromSupabase(false), 30000);
 
@@ -1460,6 +1537,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         };
         document.getElementById('openPostBtn').addEventListener('click', () => {
           document.getElementById('postOverlay').classList.remove('hidden');
+          goStep(1);
           setTimeout(() => {
             if (!pickerMap && typeof L !== 'undefined') {
               pickerMap = L.map('pickerMap', { center: pickedLatLng, zoom: 13 });
@@ -1470,7 +1548,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           }, 100);
         });
         document.getElementById('closePostBtn').addEventListener('click', () => document.getElementById('postOverlay').classList.add('hidden'));
-        document.getElementById('cancelPostBtn').addEventListener('click', () => document.getElementById('postOverlay').classList.add('hidden'));
+        byId('cancelPostBtn').onclick=()=>step===1?byId('closePostBtn').click():goStep(step-1);
         const SUGGESTED_QS = {
           'กระเป๋า': [
             'ด้านในมีบัตรอะไรบ้าง (ระบุอย่างน้อย 2 ใบ)?',
@@ -1603,6 +1681,12 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         document.getElementById('postBlur').addEventListener('change', e => document.getElementById('postPhotoPreview').classList.toggle('blurred-photo', e.target.checked));
         document.getElementById('postForm').addEventListener('submit', e => {
           e.preventDefault();
+          if(step<3){
+            const field=byId(step===1?'postTitle':'postLandmark');
+            field.setCustomValidity(field.value.trim()?'':'กรุณากรอกข้อมูล');
+            if(!field.reportValidity())return;
+            goStep(step+1);return;
+          }
           if (activePostType !== 'lost') {
             const q1 = document.getElementById('postVerifyQ1').value.trim();
             const q2 = document.getElementById('postVerifyQ2').value.trim();
@@ -1624,7 +1708,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
               document.getElementById('postVerifyQ3').value.trim()
             ].filter(Boolean),
             demoKeywords: [], blurPreview: document.getElementById('postBlur').checked, photoData: pendingPhotoData,
-            hasRewardTag: document.getElementById('postHasReward').checked,
+            hasRewardTag: activePostType==='lost' && document.getElementById('postHasReward').checked,
             custodyType: activePostType === 'lost' ? '' : activeCustody,
             currentLocation: activePostType === 'lost' ? '' : (activeCustody === 'self' ? document.getElementById('postPickupArea').value.trim() : (activeCustody === 'staff' ? document.getElementById('postStaffLocation').value.trim() : document.getElementById('postStation').value.trim())),
             policeStation: (activePostType === 'safe_drop' || activeCustody === 'police') ? document.getElementById('postStation').value.trim() : '',
@@ -1670,16 +1754,18 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         });
 
         document.getElementById('authBtn').addEventListener('click', () => {
-          document.getElementById('authNameInput').value = state.user.name;
+          byId('authNameInput').value=state.user.loggedIn?state.user.name:'';
           document.getElementById('logoutBtn').classList.toggle('hidden', !state.user.loggedIn);
           document.getElementById('authOverlay').classList.remove('hidden');
         });
         document.getElementById('closeAuthBtn').addEventListener('click', () => document.getElementById('authOverlay').classList.add('hidden'));
-        document.getElementById('loginLineBtn').addEventListener('click', () => {
-          state.user.loggedIn = true; state.user.name = document.getElementById('authNameInput').value.trim() || 'ผู้ใช้ LINE';
-          saveState(); renderAuthUI(); document.getElementById('authOverlay').classList.add('hidden'); showToast('เข้าสู่ระบบด้วย LINE สำเร็จ');
-        });
-        document.getElementById('logoutBtn').addEventListener('click', () => { state.user.loggedIn = false; saveState(); renderAuthUI(); document.getElementById('authOverlay').classList.add('hidden'); showToast('ออกจากระบบแล้ว'); });
+        byId('saveNickname').onclick=()=>{
+          const name=byId('authNameInput').value.trim();
+          if(!name){byId('authNameInput').focus();return showToast('ใส่ชื่อเล่นก่อนบันทึก')}
+          state.user={...state.user,loggedIn:true,name,provider:'local'};
+          saveState(); renderAuthUI(); document.getElementById('authOverlay').classList.add('hidden'); showToast('บันทึกชื่อในเบราว์เซอร์นี้แล้ว');
+        };
+        document.getElementById('logoutBtn').addEventListener('click', () => { if(state.user.provider==='line' && window.liff?.isLoggedIn()) liff.logout(); state.user={...state.user,loggedIn:false,name:'',provider:''}; saveState(); renderAuthUI(); document.getElementById('authOverlay').classList.add('hidden'); showToast('ลบชื่อในเครื่องแล้ว'); });
 
         document.getElementById('myPostsBtn').addEventListener('click', openMyPosts);
         document.getElementById('mobileMyPostsBtn').addEventListener('click', openMyPosts);
