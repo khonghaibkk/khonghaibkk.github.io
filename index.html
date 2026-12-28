@@ -181,10 +181,6 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
 #railBtn[aria-pressed=false]{background:white}
 #mainMap .leaflet-control-attribution{font-size:9px}
 @media(max-width:560px){#mapPanel>.bottom-5{bottom:34px}#mainMap .leaflet-control-attribution{max-width:94vw}}
-.poi-label{white-space:nowrap;display:flex!important;align-items:center;gap:4px;font:600 12px/20px sans-serif;color:#302912;text-shadow:0 1px 2px white}
-.poi-label span{background:#fffdf4ed;border:1px solid #dbc578;border-radius:6px;padding:0 5px;box-shadow:0 1px 3px #0001}
-.poi-label:before{content:"";flex:none;width:10px;height:10px;background:#ffd400;border:2px solid #222;border-radius:50%}
-.poi-label:hover span{background:#ffd400}
 .district-label{white-space:nowrap;pointer-events:none!important;text-align:center;font:700 14px/22px sans-serif;color:#373737;text-shadow:0 0 3px white,0 0 5px white,1px 1px white,-1px -1px white}</style></head>
 <body class="h-screen overflow-hidden flex flex-col">
 
@@ -341,7 +337,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           <span class="w-3.5 h-3.5 bg-taxi border border-ink font-mono text-[9px] flex items-center justify-center">P</span>
           <span id="toggleStationsLabel">แสดง 88 สน.</span>
         </button>
-        <select id="jumpArea" aria-label="ไปยังย่านหรือแลนด์มาร์ก" class="pointer-events-auto bg-card hard-btn h-8 px-2 text-xs font-bold" style="max-width:148px"><option value="">ย่าน / แลนด์มาร์ก</option></select>
+        <select id="jumpArea" aria-label="ไปยังย่านหรือแลนด์มาร์ก" class="pointer-events-auto bg-card hard-btn h-8 px-2 text-xs font-bold" style="max-width:148px"><option value="">ไปยังสถานที่</option></select>
         <button id="railBtn" type="button" aria-pressed="true" class="pointer-events-auto h-8 px-2 bg-taxi hard-btn text-xs font-bold">รถไฟฟ้า ✓</button>
         <button id="recenterBtn" type="button" class="pointer-events-auto h-8 px-2.5 bg-card hard-btn text-xs font-bold text-ink">
           ⛶ ดูทั่วกรุงเทพฯ
@@ -932,21 +928,18 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
             const r=el.getBoundingClientRect();
             used.push([r.left-bounds.left,r.top-bounds.top,r.right-bounds.left,r.bottom-bounds.top]);
           }
-          function add([name,lat,lng],poi=false){
+          function add([name,lat,lng]){
             const p=mainMap.latLngToContainerPoint([lat,lng]);
-            ctx.font=poi?'600 12px sans-serif':'700 14px sans-serif';
-            const w=Math.ceil(ctx.measureText(name).width)+(poi?30:8);
-            const x=p.x-(poi?5:w/2),y=p.y-(poi?11:27);
-            const pad=zoom<12?10:5;
+            ctx.font='700 14px sans-serif';
+            const w=Math.ceil(ctx.measureText(name).width)+8;
+            const x=p.x-w/2,y=p.y-27;
+            const pad=zoom<12?24:zoom===12?14:6;
             if(x<2||y<0||x+w>size.x-3||y+22>size.y-25||used.some(([a,b,c,d])=>x<c+pad&&x+w>a-pad&&y<d+pad&&y+22>b-pad))return;
             used.push([x,y,x+w,y+22]);
-            const marker=L.marker([lat,lng],{interactive:poi,keyboard:poi,title:name,pane:'placeLabels',
-              icon:L.divIcon({className:poi?'poi-label':'district-label',html:poi?'<span>'+esc(name)+'</span>':esc(name),iconSize:[w,22],iconAnchor:[p.x-x,p.y-y]})}).addTo(labels);
-            if(poi)marker.on('click',()=>go(name));
+            L.marker([lat,lng],{interactive:false,keyboard:false,pane:'placeLabels',
+              icon:L.divIcon({className:'district-label',html:esc(name),iconSize:[w,22],iconAnchor:[p.x-x,p.y-y]})}).addTo(labels);
           }
-          if(zoom<14)districts.slice(0,10).forEach(d=>add(d));
-          if(zoom>=11)landmarks.slice(0,zoom>=13?landmarks.length:10).forEach(d=>add(d,true));
-          districts.slice(zoom<14?10:0).forEach(d=>add(d));
+          districts.forEach(d=>add(d));
         }
         mainMap.on('moveend resize',syncDistricts);
         syncDistricts();
