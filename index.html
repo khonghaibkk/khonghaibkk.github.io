@@ -432,8 +432,12 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
             <label for="postLandmark" class="text-xs font-bold text-ink">จุดที่หาย/พบ *</label>
             <span id="pickerCoordLabel" class="font-mono text-[10.5px] text-muted">คลิกบนแผนที่</span>
           </div>
-          <input id="postLandmark" type="search" autocomplete="off" required placeholder="ค้นหาย่าน สถานี ห้าง หรือวางพิกัด เช่น แบริ่ง" class="w-full h-10 px-3 text-sm bg-paper border border-ink">
-          <div id="placeResults" class="flex flex-wrap gap-1 my-2 text-xs" aria-live="polite"></div>
+          <input id="postLandmark" type="search" autocomplete="off" required placeholder="พิมพ์ชื่อร้าน คอนโด ซอย หรือวางพิกัด" class="w-full h-10 px-3 text-sm bg-paper border border-ink">
+          <div class="flex flex-wrap items-center justify-between gap-1 text-xs my-2">
+<label><input type="checkbox" id="onlinePlaces" checked> ค้นหาออนไลน์ด้วย Photon</label>
+<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" class="underline">© OpenStreetMap contributors</a></div>
+<p class="text-xs text-muted mb-1">เมื่อเปิด ระบบส่งคำค้นให้ Photon โปรดใช้ชื่อสถานที่สาธารณะเท่านั้น</p>
+<div id="placeResults" class="text-sm mb-2 overflow-y-auto" style="max-height:180px;overscroll-behavior:contain" aria-live="polite"></div>
           <div id="pickerMap" class="w-full border-[1.5px] border-ink overflow-hidden" style="height: 200px;"></div>
 <p class="text-xs mt-1">เลือกชื่อสถานที่หรือแตะแผนที่ แล้วลากหมุดให้ตรงจุดจริง</p>
 <div hidden id="nearCases" aria-live="polite" class="text-xs mt-2 p-2 rounded-lg bg-paper"></div>
@@ -1628,10 +1632,10 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
             box.append(b);
           }
         }
-        function pinAt(lat,lng,name){
+        function pinAt(lat,lng,name){cancelLookup();
           pickedLatLng=[lat,lng];pinChosen=true;placeInput.setCustomValidity('');
           suggestions.replaceChildren();
-          if(name)placeInput.value=name;pinName=placeInput.value.trim();
+          if(name)placeInput.value=name;pinName=placeInput.value.trim();placeInput.blur();
           if(pickerMap&&pickerMarker){
             pickerMarker.setLatLng(pickedLatLng).addTo(pickerMap);
             if(name)pickerMap.setView(pickedLatLng,16,{animate:false});
@@ -1639,18 +1643,109 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           byId('pickerCoordLabel').textContent='ปักหมุดแล้ว • ลากเพื่อปรับ';
           previewNearby()
         }
-        function searchPlaces(){
-          const hits=placeHits(placeInput.value);
-          suggestions.replaceChildren();
-          for(const [name,lat,lng] of hits){
-            const b=document.createElement('button');b.type='button';b.className='bg-paper border px-2 py-2 text-xs font-bold';b.textContent=name;
+        // Photon public demo is for occasional searches. Keep requests bounded and replace the endpoint as traffic grows.
+        const photonURL='https://photon.komoot.io/api/';
+        const placeCache=new Map();
+        let pendingPlace,placeTimer,placeVersion=0,lastSearch=0;
+        function cancelLookup(){
+          ++placeVersion;clearTimeout(placeTimer);pendingPlace?.abort();pendingPlace=null;
+        }
+        function searchKey(s){
+          return normalizePlace(s.normalize('NFC')).replace(/^(?:ร้านอาหาร|ร้าน|คอนโดมิเนียม|คอนโด|ซอย|ถนน|ย่าน)/,'');
+        }
+        function onlinePlaces(data){
+          const rows=[];
+          for(const f of data.features||[]){
+            const p=f.properties||{},[lng,lat]=f.geometry?.coordinates||[];
+            if(!Number.isFinite(lng)||!Number.isFinite(lat)||lat<13.3||lat>14.25||lng<100.1||lng>101.15)continue;
+            const name=p.name||[p.street,p.housenumber].filter(Boolean).join(' ');
+            if(typeof name!=='string'||!name.trim())continue;
+            const address=[...new Set([p.street,p.locality,p.district,p.city,p.state].filter(x=>typeof x==='string'&&x!==name))].slice(0,3).join(' · ');
+            rows.push([name.slice(0,180),lat,lng,address,true]);
+          }
+          return rows
+        }
+        function rankPlaces(q,rows){
+          const key=searchKey(q),numbers=q.match(/\d+(?:\/\d+)?/g)||[];
+          const score=([n,,,address,online])=>{
+            const t=searchKey(n),full=normalizePlace(n);
+            const strict=normalizePlace(q);
+            return (full===strict?200:t===key?150:full.includes(strict)?100:key&&t.includes(key)?65:key&&normalizePlace(address||'').includes(key)?20:0)
+              +(numbers.length&&numbers.every(x=>(n.match(/\d+(?:\/\d+)?/g)||[]).includes(x))?45:0)
+              +(/^ซอย/.test(q)&&/^ซอย/.test(n)?25:0)+(online?3:0)
+          };
+          const list=[];
+          for(const row of rows.sort((a,b)=>score(b)-score(a))){
+            if(list.some(r=>normalizePlace(row[0])===normalizePlace(r[0])&&haversineKm([row[1],row[2]],[r[1],r[2]])<0.18))continue;
+            list.push(row);
+            if(list.length===14)break;
+          }
+          return list;
+        }
+        function showPlaces(q,rows,message){
+          suggestions.replaceChildren();suggestions.scrollTop=0;
+          for(const [name,lat,lng,address,online] of rankPlaces(q,rows)){
+            const b=document.createElement('button');b.type='button';
+            b.className='block w-full text-left px-3 py-2 border-b hover:bg-yellow-50 focus:bg-yellow-50';
+            const title=document.createElement('strong');title.textContent=name;b.append(title);
+            if(online&&address){
+              const desc=document.createElement('span');desc.className='block text-xs text-muted';desc.textContent=address;b.append(desc)
+            }
             b.onclick=()=>pinAt(lat,lng,name);suggestions.append(b)
           }
-          if(!hits.length&&placeInput.value.trim())suggestions.textContent='ไม่พบในรายชื่อ ลองพิมพ์ชื่อย่าน วางพิกัด หรือแตะแผนที่เพื่อปักหมุด';
-          return hits
+          if(message){const note=document.createElement('p');note.className='text-xs p-2 text-muted';note.textContent=message;suggestions.append(note)}
         }
-        placeInput.addEventListener('refresh',previewNearby);placeInput.oninput=()=>{if(pinChosen&&(!pinName||placeInput.value.trim().startsWith(pinName+' '))){placeInput.setCustomValidity('');return}pinChosen=false;pickerMarker?.remove();placeInput.setCustomValidity('');byId('pickerCoordLabel').textContent='เลือกผลลัพธ์หรือแตะแผนที่';previewNearby();searchPlaces()};
-        placeInput.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();const hits=searchPlaces();if(hits.length===1)suggestions.firstElementChild.click()}};
+        function searchPlaces(){
+          cancelLookup();
+          const q=placeInput.value.trim(),v=placeVersion;
+          const local=placeHits(q);
+          if(!q){suggestions.replaceChildren();return}
+          if(q.length<3||q.length>95||/@|\d{7,}|^\d+[.]\d+\s*,/.test(q)||!byId('onlinePlaces').checked){
+            showPlaces(q,local,local.length?'':'พิมพ์ชื่อสถานที่เพิ่มเติม หรือแตะแผนที่เพื่อปักหมุด');return
+          }
+          if(placeCache.has(q)){showPlaces(q,[...local,...placeCache.get(q)],'');return}
+          showPlaces(q,local,'กำลังค้นหาร้าน อาคาร และซอยใกล้กรุงเทพฯ…');
+          placeTimer=setTimeout(async()=>{
+            if(v!==placeVersion||byId('postOverlay').classList.contains('hidden')||step!==2)return;
+            const controller=new AbortController();pendingPlace=controller;lastSearch=Date.now();
+            const timeout=setTimeout(()=>controller.abort(),7000);
+            try{
+              const term=q.replace(/^(?:ร้านอาหาร|ร้าน|คอนโดมิเนียม|คอนโด)\s*(?=.{3})/,'');
+              const params=new URLSearchParams({q:term,bbox:'100.1,13.3,101.15,14.25',limit:'20'});
+              const res=await fetch(photonURL+'?'+params,{signal:controller.signal,credentials:'omit',referrerPolicy:'origin'});
+              if(!res.ok)throw Error();
+              const hits=onlinePlaces(await res.json());
+              if(v!==placeVersion)return;
+              if(hits.length){if(placeCache.size>=40)placeCache.delete(placeCache.keys().next().value);placeCache.set(q,hits)}
+              showPlaces(q,[...local,...hits],hits.length||local.length?'':'ไม่พบ ลองตัดคำว่าร้านหรือเพิ่มชื่อย่าน หรือแตะจุดจริงบนแผนที่');
+            }catch{
+              if(v===placeVersion)showPlaces(q,local,'ค้นหาออนไลน์ไม่ได้ชั่วคราว เลือกจากรายชื่อในเว็บหรือแตะแผนที่');
+            }finally{clearTimeout(timeout)}
+          },Math.max(650,lastSearch+1400-Date.now()));
+        }
+        byId('onlinePlaces').onchange=()=>{cancelLookup();if(!pinChosen)searchPlaces()};
+        placeInput.addEventListener('refresh',()=>{previewNearby();if(step===2&&!pinChosen)searchPlaces()});
+        placeInput.oninput=()=>{
+          placeInput.setCustomValidity('');
+          if(pinChosen&&(!pinName||placeInput.value.trim().startsWith(pinName+' ')))return;
+          pinChosen=false;pickerMarker?.remove();byId('pickerCoordLabel').textContent='เลือกผลลัพธ์หรือแตะแผนที่';
+          previewNearby();searchPlaces()
+        };
+        placeInput.onkeydown=e=>{
+          if(e.isComposing)return;
+          if(e.key==='Escape'){cancelLookup();suggestions.replaceChildren();return}
+          if(e.key==='Enter'||e.key==='ArrowDown'){
+            e.preventDefault();const first=suggestions.querySelector('button');
+            if(first)first.focus();else if(!pinChosen)searchPlaces();
+          }
+        };
+        suggestions.onkeydown=e=>{
+          if(!['ArrowDown','ArrowUp','Escape'].includes(e.key))return;
+          e.preventDefault();
+          if(e.key==='Escape'){placeInput.focus();return}
+          const next=e.key==='ArrowDown'?e.target.nextElementSibling:e.target.previousElementSibling;
+          if(next?.tagName==='BUTTON')next.focus();else if(e.key==='ArrowUp')placeInput.focus()
+        };
         byId('eventDay').max=new Date(Date.now()+25200000).toISOString().slice(0,10);
         let meLayer;
         function locateMe(coords){
@@ -1690,7 +1785,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
             } else if (pickerMap) pickerMap.invalidateSize();
           }, 100);
         });
-        document.getElementById('closePostBtn').addEventListener('click', () => document.getElementById('postOverlay').classList.add('hidden'));
+        document.getElementById('closePostBtn').addEventListener('click', () => {cancelLookup();document.getElementById('postOverlay').classList.add('hidden')});
         byId('cancelPostBtn').onclick=()=>step===1?byId('closePostBtn').click():goStep(step-1);
         const SUGGESTED_QS = {
           'กระเป๋า': [
