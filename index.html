@@ -521,21 +521,25 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
   <div id="authOverlay" class="fixed inset-0 z-[100] hidden bg-black/50 flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-card border-2 border-ink hard-shadow overflow-hidden anim-in">
       <div class="px-4 py-3 border-b-[1.5px] border-ink bg-taxi flex items-center justify-between">
-        <h2 class="font-display text-sm font-bold text-ink">บัญชีและชื่อที่ใช้ลงประกาศ</h2>
+        <h2 class="font-display text-sm font-bold text-ink">บัญชีและการแจ้งเตือน</h2>
         <button id="closeAuthBtn" type="button" class="w-7 h-7 bg-card hard-btn text-xs font-bold">✕</button>
       </div>
       <div class="p-4 space-y-3">
-<p class="text-sm">เข้าสู่ระบบ LINE เพื่อลงประกาศหรือขอรับคืน ระบบจะบันทึกรหัสผู้ใช้ LINE และชื่อเพื่อจัดการเคส ชื่อโปรไฟล์จะแสดงบนประกาศ</p>
+<p id="loginIntro" class="text-sm">เข้าสู่ระบบ LINE เพื่อลงประกาศหรือขอรับคืน ระบบจะบันทึกรหัสผู้ใช้ LINE และชื่อเพื่อจัดการเคส ชื่อโปรไฟล์จะแสดงบนประกาศ</p>
         <div hidden>
           <label for="authNameInput" class="block text-xs font-bold text-ink mb-1">ชื่อเล่น</label>
           <input id="authNameInput" type="text" maxlength="40" placeholder="ใส่ชื่อเล่น" class="w-full h-9 px-3 text-sm bg-paper border-[1.5px] border-ink text-ink">
         </div>
 <button hidden id="saveNickname" type="button" class="h-11 w-full bg-taxi hard-btn text-sm font-bold">บันทึกชื่อ</button><p id="lineStatus" class="text-xs text-muted">กำลังตรวจสอบการเชื่อมต่อ LINE…</p><button hidden type="button" id="lineLogin" class="w-full bg-line text-white font-bold p-3">เข้าสู่ระบบด้วย LINE</button>
         <div hidden id="oaPanel" class="bg-paper rounded-lg p-3 text-sm">
-<strong>การแจ้งเตือน LINE</strong>
-<p class="text-xs my-2">เพิ่มเพื่อน <a href="https://line.me/R/ti/p/%40540fdjab" target="_blank" rel="noopener" class="underline font-bold">ของหาย - BKK ↗</a> แล้วเปิดรับเบาะแส คำขอรับคืน และผลอนุมัติ แชตและผลปฏิเสธดูที่กระดิ่งในเว็บ</p>
-<label><input type="checkbox" id="oaEnabled"> รับแจ้งเตือนผ่าน LINE</label>
-<button type="button" hidden id="oaTest" class="ml-2 underline">ส่งทดสอบ (ครั้งเดียวใน 30 วัน)</button>
+<label class="flex items-center gap-2 font-bold cursor-pointer"><input type="checkbox" id="oaEnabled" class="w-5 h-5" style="accent-color:#171717"> ให้ LINE แจ้งเรื่องของที่ฉันตามหาและของที่พบ</label>
+<ul class="text-sm my-3 space-y-2">
+<li><b>ทำของหาย</b> · มีคนส่งเบาะแสให้คุณ</li>
+<li><b>เก็บของได้</b> · มีคนขอรับของคืนจากคุณ</li>
+<li><b>ขอรับคืน</b> · ผู้พบอนุมัติคำขอของคุณแล้ว</li>
+</ul>
+<a href="https://line.me/R/ti/p/%40540fdjab" target="_blank" rel="noopener" class="block text-center bg-taxi py-2 font-bold rounded">เพิ่มเพื่อน ของหาย - BKK เพื่อรับข้อความ ↗</a>
+<p class="text-xs mt-3">แชตและคำขอที่ไม่ผ่าน ดูได้ที่กระดิ่งในเว็บเท่านั้น</p>
 <p id="oaInfo" role="status" class="text-xs mt-2"></p></div>
 <button id="logoutBtn" type="button" class="hidden h-9 w-full bg-card hard-btn text-xs font-bold text-lost">ออกจากระบบ LINE บนเว็บนี้</button>
       </div>
@@ -1466,7 +1470,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
               state.user={...state.user,name:profile.displayName,provider:'line',loggedIn:true};
               if(await loadFromSupabase(true)===false){state.user.loggedIn=false;renderAuthUI();throw Error('login')}
               saveState();renderAuthUI();
-              byId('lineStatus').textContent='เชื่อมต่อ LINE แล้ว';
+              byId('loginIntro').hidden=true;byId('lineStatus').textContent='เข้าสู่ระบบด้วย LINE แล้ว • '+profile.displayName;
               byId('saveNickname').hidden=true;
               byId('authNameInput').parentElement.hidden=true;
               byId('logoutBtn').textContent='ออกจากระบบ LINE บนเว็บนี้';
@@ -1474,23 +1478,17 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
               const target=new URLSearchParams(location.search).get('case');
               const match=state.items.find(i=>i.id===target&&!i.resolved);
               if(match){if(match.isMine)openMyPosts();else openItemDetail(match.id,false)}
-              const panel=byId('oaPanel'),toggle=byId('oaEnabled'),test=byId('oaTest'),info=byId('oaInfo');
+              const panel=byId('oaPanel'),toggle=byId('oaEnabled'),info=byId('oaInfo');
               const sync=async p=>{
                 toggle.disabled=true;
                 try{
                   const pref=await api('preferences',p);
-                  panel.hidden=!pref.configured;toggle.checked=pref.enabled;test.hidden=!pref.enabled;
-                  info.textContent=pref.enabled?'เปิดแล้ว • หากโควตา LINE เหลือน้อย ให้ดูกระดิ่งในเว็บ':'';
+                  panel.hidden=!pref.configured;toggle.checked=pref.enabled;
+                  info.textContent=pref.enabled?'เปิดรับแล้ว • ดูทุกการแจ้งเตือนได้ที่กระดิ่งในเว็บ':'ปิด LINE แล้ว • คุณยังดูการแจ้งเตือนในเว็บได้';
                 }catch{toggle.checked=!toggle.checked;info.textContent='บันทึกไม่ได้ ลองใหม่อีกครั้ง'}
                 finally{toggle.disabled=false}
               };
               toggle.onchange=()=>sync({enabled:toggle.checked});
-              test.onclick=async()=>{
-                test.disabled=true;
-                try{const r=await api('testAlert');info.textContent=r.accepted?'LINE รับคำขอแล้ว ลองตรวจแชตของหาย - BKK':'ส่งไม่ได้ อาจถึงโควตาหรือเคยทดสอบใน 30 วันที่ผ่านมา'}
-                catch{info.textContent='ส่งไม่ได้ กรุณาลองใหม่'}
-                finally{test.disabled=false}
-              };
               await sync({});
             }catch{fail()}
           };
