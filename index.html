@@ -1691,7 +1691,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
             if(online&&address){
               const desc=document.createElement('span');desc.className='block text-xs text-muted';desc.textContent=address;b.append(desc)
             }
-            b.onclick=()=>pinAt(lat,lng,name);suggestions.append(b)
+            b.onclick=()=>pinAt(lat,lng,online&&address?(name+" · "+address.split(" · ").slice(0,2).join(" · ")).slice(0,295):name);suggestions.append(b)
           }
           if(message){const note=document.createElement('p');note.className='text-xs p-2 text-muted';note.textContent=message;suggestions.append(note)}
         }
@@ -1711,7 +1711,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
             const timeout=setTimeout(()=>controller.abort(),7000);
             try{
               const term=q.replace(/^(?:ร้านอาหาร|ร้าน|คอนโดมิเนียม|คอนโด)\s*(?=.{3})/,'');
-              const params=new URLSearchParams({q:term,bbox:'100.1,13.3,101.15,14.25',limit:'20'});
+              const params=new URLSearchParams({q:term,lang:'default',bbox:'100.1,13.3,101.15,14.25',limit:'20'});
               const res=await fetch(photonURL+'?'+params,{signal:controller.signal,credentials:'omit',referrerPolicy:'origin'});
               if(!res.ok)throw Error();
               const hits=onlinePlaces(await res.json());
