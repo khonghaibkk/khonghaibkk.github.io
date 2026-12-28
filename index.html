@@ -134,7 +134,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="h-screen overflow-hidden flex flex-col">
 
   <!-- Bold Signal Header -->
   <header class="sticky top-0 z-30 h-14 bg-taxi border-b-2 border-ink px-3 sm:px-4 flex items-center justify-between gap-2 sm:gap-3 shrink-0">
@@ -208,7 +208,7 @@
   </div>
 
   <!-- Main Workspace -->
-  <main class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden" style="height: calc(100vh - 56px);">
+  <main class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden relative">
 
     <!-- Left Dispatch Feed -->
     <section id="listPanel" class="w-full lg:w-[420px] xl:w-[445px] shrink-0 bg-paper border-r-2 border-ink flex flex-col min-h-0 h-full">
@@ -270,8 +270,8 @@
     </section>
 
     <!-- Right Map Stage -->
-    <section id="mapPanel" class="hidden lg:block flex-1 relative bg-[#E2E2DC] min-h-[460px] h-full">
-      <div id="mainMap" class="w-full h-full" style="min-height: 460px;"></div>
+    <section id="mapPanel" class="hidden lg:block flex-1 relative bg-[#E2E2DC] min-h-[460px] h-full w-full">
+      <div id="mainMap" style="position: absolute; inset: 0; width: 100%; height: 100%;"></div>
 
       <div class="absolute top-3 left-3 z-[400] flex flex-wrap items-center gap-2 pointer-events-none">
         <button id="toggleStationsBtn" type="button" class="pointer-events-auto h-8 px-3 bg-card hard-btn text-xs font-bold text-ink flex items-center gap-1.5">
@@ -747,6 +747,7 @@
         }).addTo(mainMap);
         itemMarkersLayer = L.layerGroup().addTo(mainMap);
         stationMarkersLayer = L.layerGroup().addTo(mainMap);
+        setTimeout(() => mainMap.invalidateSize(), 180);
       }
 
       function getFilteredItems() {
