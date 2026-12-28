@@ -408,7 +408,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="sm:col-span-2">
             <label for="postTitle" class="block text-xs font-bold text-ink mb-1">ชื่อสิ่งของ *</label>
-            <input id="postTitle" type="text" required placeholder="เช่น กระเป๋าสตางค์, คีย์การ์ด" class="w-full h-9 px-3 text-sm bg-paper border-[1.5px] border-ink text-ink focus:outline-none">
+            <input id="postTitle" type="text" required placeholder="เช่น กระเป๋าสตางค์สีดำ ระบุสีและรุ่นเพื่อช่วยจับคู่" class="w-full h-9 px-3 text-sm bg-paper border-[1.5px] border-ink text-ink focus:outline-none">
           </div>
           <div>
             <label for="postCategory" class="block text-xs font-bold text-ink mb-1">หมวดหมู่</label>
@@ -432,16 +432,11 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
             <label for="postLandmark" class="text-xs font-bold text-ink">จุดที่หาย/พบ *</label>
             <span id="pickerCoordLabel" class="font-mono text-[10.5px] text-muted">คลิกบนแผนที่</span>
           </div>
-          <input id="postLandmark" type="text" required placeholder="เช่น ทางออก 3 BTS อารีย์" class="w-full h-9 px-3 text-sm bg-paper border-[1.5px] border-ink text-ink focus:outline-none mb-2">
-          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar mb-2">
-            <button type="button" data-pickzone="ari" class="pickzone-btn shrink-0 px-2 py-0.5 bg-paper border border-ink text-[11px] font-medium">อารีย์</button>
-            <button type="button" data-pickzone="victory" class="pickzone-btn shrink-0 px-2 py-0.5 bg-paper border border-ink text-[11px] font-medium">อนุสาวรีย์ฯ</button>
-            <button type="button" data-pickzone="siam" class="pickzone-btn shrink-0 px-2 py-0.5 bg-paper border border-ink text-[11px] font-medium">สยาม</button>
-            <button type="button" data-pickzone="asok" class="pickzone-btn shrink-0 px-2 py-0.5 bg-paper border border-ink text-[11px] font-medium">อโศก</button>
-            <button type="button" data-pickzone="lumphini" class="pickzone-btn shrink-0 px-2 py-0.5 bg-paper border border-ink text-[11px] font-medium">สวนลุมฯ</button>
-            <button type="button" data-pickzone="chatuchak" class="pickzone-btn shrink-0 px-2 py-0.5 bg-paper border border-ink text-[11px] font-medium">จตุจักร</button>
-          </div>
-          <div id="pickerMap" class="w-full border-[1.5px] border-ink overflow-hidden" style="height: 175px;"></div>
+          <input id="postLandmark" type="search" autocomplete="off" required placeholder="ค้นหาย่าน สถานี ห้าง หรือวางพิกัด เช่น แบริ่ง" class="w-full h-10 px-3 text-sm bg-paper border border-ink">
+          <div id="placeResults" class="flex flex-wrap gap-1 my-2 text-xs" aria-live="polite"></div>
+          <div id="pickerMap" class="w-full border-[1.5px] border-ink overflow-hidden" style="height: 200px;"></div>
+<p class="text-xs mt-1">เลือกชื่อสถานที่หรือแตะแผนที่ แล้วลากหมุดให้ตรงจุดจริง</p>
+<div hidden id="nearCases" aria-live="polite" class="text-xs mt-2 p-2 rounded-lg bg-paper"></div>
         </div>
 </section>
 
@@ -502,6 +497,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
 <section data-step="2" class="space-y-4">
         <div>
           <div class="grid grid-cols-2 gap-2 mb-3 text-xs font-bold"><label>วันที่หาย / พบ<input type="date" id="eventDay" class="w-full border border-black p-2 block"></label><label>เวลาโดยประมาณ<input type="time" id="eventTime" class="w-full border border-black p-2 block"></label></div>
+          <p class="text-xs text-muted">ระบุวันที่เพื่อให้ระบบจับคู่และแจ้งทาง LINE เมื่อพบของที่คล้ายกันมาก</p>
 
 
         </div>
@@ -550,14 +546,15 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         </div>
 <button hidden id="saveNickname" type="button" class="h-11 w-full bg-taxi hard-btn text-sm font-bold">บันทึกชื่อ</button><p id="lineStatus" class="text-xs text-muted">กำลังตรวจสอบการเชื่อมต่อ LINE…</p><button hidden type="button" id="lineLogin" class="w-full bg-line text-white font-bold p-3">เข้าสู่ระบบด้วย LINE</button>
         <div hidden id="oaPanel" class="bg-paper rounded-lg p-3 text-sm">
-<label class="flex items-center gap-2 font-bold cursor-pointer"><input type="checkbox" id="oaEnabled" class="w-5 h-5" style="accent-color:#171717"> ให้ LINE แจ้งเรื่องของที่ฉันตามหาและของที่พบ</label>
-<ul class="text-sm my-3 space-y-2">
-<li><b>ทำของหาย</b> · มีคนส่งเบาะแสให้คุณ</li>
-<li><b>เก็บของได้</b> · มีคนขอรับของคืนจากคุณ</li>
-<li><b>ขอรับคืน</b> · ผู้พบอนุมัติคำขอของคุณแล้ว</li>
-</ul>
-<a href="https://line.me/R/ti/p/%40540fdjab" target="_blank" rel="noopener" class="block text-center bg-taxi py-2 font-bold rounded">เพิ่มเพื่อน ของหาย - BKK เพื่อรับข้อความ ↗</a>
-<p class="text-xs mt-3">แชตและคำขอที่ไม่ผ่าน ดูได้ที่กระดิ่งในเว็บเท่านั้น</p>
+<label class="flex items-center gap-2 font-bold cursor-pointer"><input type="checkbox" id="oaEnabled" class="w-5 h-5" style="accent-color:#171717"> รับแจ้งเตือนสำคัญผ่าน LINE</label>
+<p class="text-sm mt-3">เราจะแจ้งคุณเมื่อ</p>
+<ul class="text-sm my-2 space-y-1 list-disc pl-5">
+<li>มีคนส่งเบาะแสของที่คุณทำหาย</li>
+<li>มีประกาศพบของที่คล้ายของคุณมาก</li>
+<li>มีคนขอรับของที่คุณเก็บได้</li>
+<li>ผู้พบอนุมัติคำขอรับคืนของคุณ</li></ul>
+<a href="https://line.me/R/ti/p/%40540fdjab" target="_blank" rel="noopener" class="block text-center bg-taxi py-2 font-bold rounded">เพิ่มเพื่อน LINE เพื่อรับแจ้งเตือน ↗</a>
+<p class="text-xs mt-3">อ่านข้อความแชตได้ในเว็บไซต์</p>
 <p id="oaInfo" role="status" class="text-xs mt-2"></p></div>
 <button id="logoutBtn" type="button" class="hidden h-9 w-full bg-card hard-btn text-xs font-bold text-lost">ออกจากระบบ LINE บนเว็บนี้</button>
       </div>
@@ -803,6 +800,10 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
             try{
               const key='kh.inbox.'+window.liff.getDecodedIDToken().sub;
               const old=new Map(JSON.parse(localStorage.getItem(key)||'[]')), next=[];
+              for(const i of rows.filter(x=>x.possible_match)){
+                const id='match:'+i.id;next.push([id,true]);
+                if(!old.has(id))pushNotif('พบของคล้ายที่คุณตามหา • '+i.title,i.id);
+              }
               for(const c of claimRows||[]){
                 const prev=old.get(c.id), count=c.messages.filter(m=>m.who==='other').length;
                 next.push([c.id,[c.status,count]]);
@@ -888,8 +889,8 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
       }
-      function pushNotif(text) {
-        state.notifications.unshift({ text, ts: Date.now() });
+      function pushNotif(text,itemId=null) {
+        state.notifications.unshift({ text,itemId, ts: Date.now() });
         state.notifications = state.notifications.slice(0, 12);
         state.unreadNotifs = (state.unreadNotifs || 0) + 1;
         saveState();
@@ -899,7 +900,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         document.getElementById('notifDot').classList.toggle('hidden', !state.unreadNotifs);
         const list = document.getElementById('notifList');
         list.innerHTML = state.notifications.length
-          ? state.notifications.map(n => `<div class="px-3 py-2 text-xs"><div>${esc(n.text)}</div><div class="font-mono text-[10px] text-muted mt-0.5">${timeAgo(n.ts)} ago</div></div>`).join('')
+          ? state.notifications.map(n => `<div class="px-3 py-2 text-xs"><div>${esc(n.text)}</div>${n.itemId?'<button type="button" class="underline font-bold" data-match="'+esc(n.itemId)+'">ดูประกาศที่พบ ↗</button>':''}<div class="font-mono text-[10px] text-muted mt-0.5">${timeAgo(n.ts)} ago</div></div>`).join('')
           : '<div class="p-4 text-center text-xs text-muted">ยังไม่มีแจ้งเตือน</div>';
       }
 
@@ -1461,7 +1462,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
       }
 
       function setPostType(type) {
-        activePostType = type;
+        activePostType = type;if(step===2)byId('postLandmark').dispatchEvent(new Event('refresh'));
         document.querySelectorAll('.ptype-btn').forEach(btn => {
           const a = btn.dataset.ptype === type;
           btn.className = a
@@ -1485,7 +1486,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           byId('postNext').textContent=n===3?'ลงประกาศฟรี':'ถัดไป →';
           byId('postHasReward').closest('label').hidden=activePostType!=='lost';
           byId('postForm').scrollTop=0;
-          if(n===2)requestAnimationFrame(()=>pickerMap?.invalidateSize());
+          if(n===2)requestAnimationFrame(()=>{pickerMap?.invalidateSize({pan:false});if(!pinChosen)pickerMap?.setView([13.738,100.554],11,{animate:false});byId('postLandmark').dispatchEvent(new Event('refresh'))});
         }
         // Public LIFF app ID only. A display name never authorizes database access.
         const LIFF_ID='2013470929-j1ZVzAaD';
@@ -1535,7 +1536,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
                 try{
                   const pref=await api('preferences',p);
                   panel.hidden=!pref.configured;toggle.checked=pref.enabled;
-                  info.textContent=pref.enabled?'เปิดรับแล้ว • ดูทุกการแจ้งเตือนได้ที่กระดิ่งในเว็บ':'ปิด LINE แล้ว • คุณยังดูการแจ้งเตือนในเว็บได้';
+                  info.textContent=pref.enabled?'เปิดรับแล้ว • ดูทุกการแจ้งเตือนได้ที่กระดิ่งในเว็บ':'ยังไม่ได้เปิดรับข้อความจากเว็บทาง LINE';
                 }catch{toggle.checked=!toggle.checked;info.textContent='บันทึกไม่ได้ ลองใหม่อีกครั้ง'}
                 finally{toggle.disabled=false}
               };
@@ -1590,18 +1591,91 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
         for(const type of ['lost','found']) document.getElementById(type+'Start').onclick=()=>{
           setPostType(type); document.getElementById('openPostBtn').click();
         };
+        byId('notifList').addEventListener('click',e=>{const id=e.target.dataset.match;if(!id)return;byId('notifPanel').classList.add('hidden');if(state.items.some(i=>i.id===id&&!i.resolved))openItemDetail(id,true);else showToast('ประกาศนี้ปิดแล้ว')});
         const near=document.getElementById('nearby');
+        const placeInput=byId('postLandmark'), suggestions=byId('placeResults');
+        const transport=[
+          ['BTS แบริ่ง',13.6612,100.6019,'bearing แบริง สุขุมวิท107'],['BTS สำโรง',13.6465,100.5969,'samrong'],['BTS บางนา',13.6681,100.6047,'bangna'],['BTS อุดมสุข',13.6798,100.6095],['BTS ปุณณวิถี',13.6893,100.609],['BTS บางจาก',13.6967,100.6053],['BTS อ่อนนุช',13.7056,100.6011],['BTS พระโขนง',13.7152,100.5912],['BTS เอกมัย',13.7195,100.5852],['BTS ทองหล่อ',13.7242,100.5786],['BTS พร้อมพงษ์',13.7304,100.5697],['BTS อโศก',13.737,100.5604,'asok'],['BTS นานา',13.7405,100.5554],['BTS เพลินจิต',13.743,100.5489],['BTS ชิดลม',13.7441,100.5431],['BTS สยาม',13.7456,100.5342,'siam'],['BTS ราชเทวี',13.7519,100.5316],['BTS พญาไท',13.7569,100.5338],['BTS อนุสาวรีย์ชัยสมรภูมิ',13.7627,100.5371],['BTS สนามเป้า',13.7726,100.542],['BTS อารีย์',13.7797,100.5447,'ari'],['BTS สะพานควาย',13.7939,100.5497],['BTS หมอชิต',13.8025,100.5538],['BTS ห้าแยกลาดพร้าว',13.816,100.5619],['BTS ศาลาแดง',13.7285,100.5342],['BTS ช่องนนทรี',13.7237,100.5293],['BTS สะพานตากสิน',13.7188,100.5141],['BTS กรุงธนบุรี',13.7209,100.5027],['BTS วงเวียนใหญ่',13.721,100.4953],
+          ['MRT ลาดพร้าว',13.8062,100.5736],['MRT พหลโยธิน',13.814,100.5601],['MRT สุทธิสาร',13.7894,100.5742],['MRT ห้วยขวาง',13.7787,100.5736],['MRT ศูนย์วัฒนธรรมฯ',13.7663,100.5693],['MRT พระราม 9',13.7578,100.5653,'พระรามเก้า'],['MRT เพชรบุรี',13.7491,100.5631],['MRT สุขุมวิท',13.7385,100.5615],['MRT คลองเตย',13.7223,100.5539],['MRT ลุมพินี',13.7256,100.5458],['MRT สีลม',13.7292,100.5362],['MRT สามย่าน',13.7324,100.5299],['MRT หัวลำโพง',13.7379,100.5172],['MRT วัดมังกร',13.742,100.5101],['MRT สนามไชย',13.7443,100.4945],['MRT ท่าพระ',13.7296,100.474],['MRT บางหว้า',13.7207,100.4578],
+          ['สยามพารากอน',13.7469,100.535,'paragon'],['สยามสแควร์',13.744,100.533],['เซ็นทรัลบางนา',13.6697,100.6343],['เซ็นทรัลพระราม 9',13.7586,100.5663],['จุฬาลงกรณ์มหาวิทยาลัย',13.7384,100.5322,'จุฬา'],['มหาวิทยาลัยรามคำแหง',13.759,100.619],['สวนลุมพินี',13.7308,100.5418],['เอ็มควอเทียร์',13.7313,100.5698],['ตลาดบางแค',13.7117,100.422]
+        ];
+        const places=[...transport,...landmarks,...Object.values(ZONES).map(z=>['ย่าน'+z.name,z.lat,z.lng]),...SAFE_STATIONS.map(z=>[z.name,z.lat,z.lng,z.note])];
+        const normalizePlace=s=>s.toLowerCase().replace(/สถานีรถไฟฟ้า|สถานี|[ .ฯ-]|เขต/g,'').replace(/เซนทรัล/g,'เซ็นทรัล').replace(/บีทีเอส/g,'bts');
+        function placeHits(raw){
+          const q=normalizePlace(raw);if(!q)return [];
+          const coord=raw.trim().match(/^([0-9.]+)\s*,\s*([0-9.]+)$/);
+          if(coord&&+coord[1]>13&&+coord[1]<15&&+coord[2]>99&&+coord[2]<102)return [[raw,+coord[1],+coord[2]]];
+          return places.filter(([name,,,alt])=>normalizePlace(name+' '+(alt||'')).includes(q))
+            .sort((a,b)=>Number(normalizePlace(b[0])===q)-Number(normalizePlace(a[0])===q)).slice(0,6);
+        }
+        let pinChosen=false,pinName="";
+        function previewNearby(){
+          const box=byId('nearCases');box.replaceChildren();box.hidden=!pinChosen;
+          if(!pinChosen)return;
+          const lost=activePostType==='lost';
+          const hits=state.items.filter(i=>!i.resolved&&!i.isMine&&i.category===byId('postCategory').value&&(i.type==='lost')!==lost)
+            .map(i=>({i,d:haversineKm(pickedLatLng,[i.lat,i.lng])})).filter(x=>x.d<=2)
+            .sort((a,b)=>a.d-b.d).slice(0,3);
+          const title=document.createElement('strong');
+          title.textContent=hits.length?(lost?'ของที่พบ':'ของหาย')+' ในหมวดเดียวกัน ภายใน 2 กม.':'ยังไม่มีประกาศอีกฝ่ายในหมวดนี้ภายใน 2 กม.';
+          box.append(title);
+          for(const {i,d} of hits){
+            const b=document.createElement('button');b.type='button';b.className='block text-left w-full bg-white p-2 mt-1 border';
+            b.textContent=i.title+' · '+i.landmark+' · '+Math.round(d*1000)+' ม. ↗';
+            b.onclick=()=>{byId('postOverlay').classList.add('hidden');openItemDetail(i.id,false);
+              const observer=new MutationObserver(()=>{if(byId('detailOverlay').classList.contains('hidden')){observer.disconnect();byId('postOverlay').classList.remove('hidden');pickerMap?.invalidateSize()}});
+              observer.observe(byId('detailOverlay'),{attributes:true,attributeFilter:['class']})};
+            box.append(b);
+          }
+        }
+        function pinAt(lat,lng,name){
+          pickedLatLng=[lat,lng];pinChosen=true;placeInput.setCustomValidity('');
+          suggestions.replaceChildren();
+          if(name)placeInput.value=name;pinName=placeInput.value.trim();
+          if(pickerMap&&pickerMarker){
+            pickerMarker.setLatLng(pickedLatLng).addTo(pickerMap);
+            if(name)pickerMap.setView(pickedLatLng,16,{animate:false});
+          }
+          byId('pickerCoordLabel').textContent='ปักหมุดแล้ว • ลากเพื่อปรับ';
+          previewNearby()
+        }
+        function searchPlaces(){
+          const hits=placeHits(placeInput.value);
+          suggestions.replaceChildren();
+          for(const [name,lat,lng] of hits){
+            const b=document.createElement('button');b.type='button';b.className='bg-paper border px-2 py-2 text-xs font-bold';b.textContent=name;
+            b.onclick=()=>pinAt(lat,lng,name);suggestions.append(b)
+          }
+          if(!hits.length&&placeInput.value.trim())suggestions.textContent='ไม่พบในรายชื่อ ลองพิมพ์ชื่อย่าน วางพิกัด หรือแตะแผนที่เพื่อปักหมุด';
+          return hits
+        }
+        placeInput.addEventListener('refresh',previewNearby);placeInput.oninput=()=>{if(pinChosen&&(!pinName||placeInput.value.trim().startsWith(pinName+' '))){placeInput.setCustomValidity('');return}pinChosen=false;pickerMarker?.remove();placeInput.setCustomValidity('');byId('pickerCoordLabel').textContent='เลือกผลลัพธ์หรือแตะแผนที่';previewNearby();searchPlaces()};
+        placeInput.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();const hits=searchPlaces();if(hits.length===1)suggestions.firstElementChild.click()}};
+        byId('eventDay').max=new Date(Date.now()+25200000).toISOString().slice(0,10);
+        let meLayer;
+        function locateMe(coords){
+          const {latitude:lat,longitude:lng,accuracy:a}=coords;
+          if(![lat,lng,a].every(Number.isFinite)||a<0||a>2500||lat<13.3||lat>14.3||lng<99.85||lng>101.3){
+            showToast('ตำแหน่งคลาดเคลื่อนมากหรืออยู่นอกพื้นที่ ลองเปิด GPS หรือเลือกย่านเอง');return
+          }
+          originPoint=[lat,lng];filters.zone='all';filters.sort='nearest';byId('sortSelect').value='nearest';
+          syncFilterUI();renderFeedAndMap();
+          if(!mainMap)return;
+          if(matchMedia('(max-width: 1023px)').matches)tm.click();
+          mainMap.invalidateSize({animate:false,pan:false});
+          meLayer?.remove();meLayer=L.layerGroup().addTo(mainMap);
+          const ring=L.circle(originPoint,{radius:Math.max(12,a),color:'#236bea',weight:1,fillOpacity:.09,interactive:false}).addTo(meLayer);
+          L.circleMarker(originPoint,{radius:8,fillColor:'#1563ee',fillOpacity:1,color:'white',weight:3,interactive:false})
+            .addTo(meLayer).bindTooltip('คุณอยู่ที่นี่ • ±'+Math.ceil(a)+' ม.',{permanent:true,direction:'top',offset:[0,-9]}).openTooltip();
+          mainMap.stop().fitBounds(ring.getBounds(),{padding:[36,60],maxZoom:16,animate:false});
+        }
         near.onclick=()=>{
-          if(!navigator.geolocation)return showToast('เลือกย่านที่ต้องการได้ด้านล่าง');
+          if(!navigator.geolocation)return showToast('อุปกรณ์นี้ไม่รองรับตำแหน่ง ลองเลือกย่าน');
           near.disabled=true;near.textContent='กำลังหาตำแหน่ง…';
-          navigator.geolocation.getCurrentPosition(({coords})=>{
-            near.disabled=false;near.textContent='◎ ใกล้ฉัน';
-            originPoint=[coords.latitude,coords.longitude];
-            filters.zone='all'; filters.sort='nearest';document.getElementById('sortSelect').value='nearest';
-            syncFilterUI();renderFeedAndMap();mainMap?.setView(originPoint,15);
-            showToast('เรียงตามระยะจากตำแหน่งของคุณแล้ว');
-          },()=>{near.disabled=false;near.textContent='◎ ใกล้ฉัน';showToast('ไม่พบตำแหน่ง ลองเลือกย่านด้วยตัวเอง')},{timeout:10000});
+          const done=()=>{near.disabled=false;near.textContent='◎ ใกล้ฉัน'};
+          navigator.geolocation.getCurrentPosition(({coords})=>{done();locateMe(coords)},()=>{done();showToast('ไม่พบตำแหน่ง ลองเปิด GPS หรือเลือกย่านเอง')},{enableHighAccuracy:true,maximumAge:0,timeout:15000});
         };
+
         document.getElementById('openPostBtn').addEventListener('click', () => {
           if(!state.user.loggedIn){byId('authBtn').click();return} document.getElementById('postOverlay').classList.remove('hidden');
           goStep(1);
@@ -1609,8 +1683,10 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
             if (!pickerMap && typeof L !== 'undefined') {
               pickerMap = L.map('pickerMap', { center: pickedLatLng, zoom: 13 });
               L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 17, className: 'bkk-tiles' }).addTo(pickerMap);
-              pickerMarker = L.marker(pickedLatLng, { icon: L.divIcon({ className: '', html: '<div class="pb-pin-picker"></div>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(pickerMap);
-              pickerMap.on('click', e => { pickedLatLng = [e.latlng.lat, e.latlng.lng]; pickerMarker.setLatLng(pickedLatLng); document.getElementById('pickerCoordLabel').textContent = `${pickedLatLng[0].toFixed(4)}, ${pickedLatLng[1].toFixed(4)}`; });
+              pickerMarker=L.marker(pickedLatLng,{draggable:true,icon:L.divIcon({className:'',html:'<div class="pb-pin-picker"></div>',iconSize:[26,26],iconAnchor:[13,13]})});
+              pickerMap.on('click',e=>pinAt(e.latlng.lat,e.latlng.lng));
+              pickerMarker.on('dragend',()=>{const p=pickerMarker.getLatLng();pinAt(p.lat,p.lng)});
+              if(pinChosen)pinAt(...pickedLatLng,placeInput.value);
             } else if (pickerMap) pickerMap.invalidateSize();
           }, 100);
         });
@@ -1734,13 +1810,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           inp.value = b.dataset.staff + ' ';
           inp.focus();
         }));
-        document.querySelectorAll('.pickzone-btn').forEach(b => b.addEventListener('click', () => {
-          const z = ZONES[b.dataset.pickzone]; if (!z) return;
-          pickedLatLng = [z.lat, z.lng];
-          if (pickerMap && pickerMarker) { pickerMarker.setLatLng(pickedLatLng); pickerMap.setView(pickedLatLng, 15); }
-          document.getElementById('pickerCoordLabel').textContent = z.name;
-          if (!document.getElementById('postLandmark').value.trim()) document.getElementById('postLandmark').value = 'ย่าน' + z.name;
-        }));
+
         document.getElementById('postPhoto').addEventListener('change', e => {
           const f = e.target.files && e.target.files[0]; if (!f) return;
           const r = new FileReader(); r.onload = () => { pendingPhotoData = r.result; const im = document.getElementById('postPhotoPreview'); im.src = pendingPhotoData; im.classList.toggle('blurred-photo', document.getElementById('postBlur').checked); document.getElementById('postPhotoPreviewWrap').classList.remove('hidden'); }; r.readAsDataURL(f);
@@ -1752,6 +1822,10 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
             const field=byId(step===1?'postTitle':'postLandmark');
             field.setCustomValidity(field.value.trim()?'':'กรุณากรอกข้อมูล');
             if(!field.reportValidity())return;
+            if(step===2){
+              if(!byId('eventDay').reportValidity())return;
+              if(!pinChosen){searchPlaces();showToast('เลือกผลการค้นหาหรือแตะแผนที่เพื่อปักหมุด');placeInput.focus();return}
+            }
             goStep(step+1);return;
           }
           if (activePostType !== 'lost') {
@@ -1784,7 +1858,7 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           };
           byId('postNext').disabled=true;
           const ok=await writeCase('post',{
-              id: newItem.id,
+              id: newItem.id,occurred_on:byId("eventDay").value||null,
               type: newItem.type,
               zone: newItem.zone,
               title: newItem.title,
@@ -1809,11 +1883,11 @@ body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.h
           state.items.unshift(newItem);
 
           pushNotif(`ลงประกาศ ${newItem.id} แล้ว`);
-          document.getElementById('postForm').reset(); document.getElementById('verifyQ3Wrap').classList.add('hidden'); document.getElementById('addQ3Btn').classList.remove('hidden'); pendingPhotoData = ''; document.getElementById('postPhotoPreviewWrap').classList.add('hidden');
+          pinChosen=false;pickerMarker?.remove();suggestions.replaceChildren();byId('pickerCoordLabel').textContent='เลือกสถานที่หรือแตะแผนที่';document.getElementById('postForm').reset(); document.getElementById('verifyQ3Wrap').classList.add('hidden'); document.getElementById('addQ3Btn').classList.remove('hidden'); pendingPhotoData = ''; document.getElementById('postPhotoPreviewWrap').classList.add('hidden');
           setPostType('lost'); document.getElementById('postOverlay').classList.add('hidden');
           selectedItemId = newItem.id; renderAuthUI(); renderFeedAndMap();
           if (mainMap) mainMap.setView([newItem.lat, newItem.lng], 14, { animate: true });
-          showToast('ปักหมุดลงประกาศเรียบร้อย');
+          showToast('ปักหมุดลงประกาศเรียบร้อย');loadFromSupabase(false);
         });
 
         document.getElementById('authBtn').addEventListener('click', () => {
