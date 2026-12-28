@@ -133,7 +133,35 @@
       to { opacity: 1; transform: translateY(0); }
     }
   </style>
-</head>
+<style>
+#listPanel{overflow-y:auto;background:#faf9f3}
+#listPanel>*{flex-shrink:0}
+#feedList{flex:1 0 auto;overflow:visible}
+@media(min-width:1024px){#listPanel{width:clamp(460px,38vw,570px)}}
+.intro{background:#ffd400;color:#111;padding:22px 5% 24px;border-bottom:2px solid;position:relative;isolation:isolate}
+.intro small{display:inline-block;font:bold 11px monospace;letter-spacing:1.6px}
+.intro h1{font-size:clamp(27px,2.4vw,36px);line-height:1.27;font-weight:900;letter-spacing:-.7px;margin:7px 0 18px}
+.intro .art{position:absolute;width:32%;right:4%;top:8px;height:119px;z-index:-1}
+.findbox,.actions button{display:flex;align-items:center;border:2px solid #111;background:white;box-shadow:3px 3px #111;border-radius:7px;gap:8px;padding:0 12px}
+.findbox input{width:100%;min-width:0;height:46px;font-size:16px;outline:none}
+.findbox:focus-within{outline:3px solid #3266bd}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.actions button{font-size:16px;font-weight:800;justify-content:center;height:48px;padding:0 4px}
+.actions button:first-child{background:#111;color:#ffd400;box-shadow:none}
+.actions button:hover{transform:translateY(-2px)}
+#listPanel .status-pill,#listPanel .zone-pill,#listPanel .cat-pill{font-size:13px;border-radius:6px;padding:6px 10px}
+#listPanel :is(.zone-pill,.cat-pill){border-color:transparent}
+#listPanel .overflow-x-auto{flex-wrap:wrap;overflow:visible}
+#listPanel #sortSelect{font-size:13px;border-radius:5px}
+#openWallBtn{order:1}
+#listPanel>div:last-child{order:2}
+#listPanel .tools{display:flex;justify-content:space-between;align-items:center;padding:16px 4% 4px;background:white;font-size:18px;font-weight:800}
+#nearby{font-size:13px;text-decoration:underline;text-underline-offset:4px}
+#postForm :is(input,textarea,select){font-size:16px}
+@media(max-width:480px){.actions button{font-size:14px}.intro{padding-top:14px}.intro .art{height:96px}.findbox input{font-size:16px}.intro h1{font-size:26px}#mobileSearch{min-width:0}}
+body:has(#listPanel:not(.hidden)) #mapSearchRow input,body:has(#listPanel:not(.hidden)) #mapSearchRow{display:none}
+@media(max-width:639px){#brandBtn>div{display:none}#authBtn,#openPostBtn{padding:0 6px}#listPanel .zone-pill,#listPanel .cat-pill{padding:5px 7px}}
+</style></head>
 <body class="h-screen overflow-hidden flex flex-col">
 
   <!-- Bold Signal Header -->
@@ -150,7 +178,7 @@
     </button>
 
     <!-- Desktop Search -->
-    <div class="flex-1 max-w-md hidden sm:block">
+    <div class="flex-1 max-w-md hidden sm:block lg:hidden">
       <div class="relative">
         <svg class="w-4 h-4 text-ink absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
           <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
@@ -196,14 +224,14 @@
 
   <!-- Mobile Search & Switcher -->
   <div class="lg:hidden bg-card border-b-[1.5px] border-ink px-3 py-2 flex flex-col gap-2 shrink-0">
-    <div class="flex items-center gap-2 sm:hidden">
+    <div class="flex items-center gap-2 sm:hidden" id="mapSearchRow">
       <input id="mobileSearch" type="search" placeholder="ค้นหาของ ย่าน หรือ สน."
         class="flex-1 h-9 px-3 text-sm bg-paper border-[1.5px] border-ink text-ink focus:outline-none">
-      <button id="mobileMyPostsBtn" type="button" class="h-9 px-2.5 bg-card hard-btn text-xs font-bold text-ink shrink-0">เคสฉัน</button>
+
     </div>
-    <div class="grid grid-cols-2 border-[1.5px] border-ink">
+    <div class="grid grid-cols-3 sm:grid-cols-2 border-[1.5px] border-ink">
       <button id="mobileTabList" type="button" class="py-1.5 text-xs font-bold bg-ink text-taxi">รายการ</button>
-      <button id="mobileTabMap" type="button" class="py-1.5 text-xs font-bold bg-card text-ink">แผนที่ กทม.</button>
+      <button id="mobileTabMap" type="button" class="py-1.5 text-xs font-bold bg-card text-ink">แผนที่ กทม.</button><button id="mobileMyPostsBtn" type="button" class="sm:hidden border-l border-black text-xs font-bold text-ink shrink-0">เคสฉัน</button>
     </div>
   </div>
 
@@ -213,7 +241,18 @@
     <!-- Left Dispatch Feed -->
     <section id="listPanel" class="w-full lg:w-[420px] xl:w-[445px] shrink-0 bg-paper border-r-2 border-ink flex flex-col min-h-0 h-full">
 
-      <!-- Civic Ticker Strip -->
+      <div class="intro">
+<small>● BANGKOK / LOST &amp; FOUND</small>
+<h1>ของหายที่ไหน<br>ลองหาดูที่นี่</h1>
+<svg aria-hidden="true" class="art" viewBox="0 0 160 120" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M3 98Q4 65 29 83T20 98Q-1 89 45 52" stroke-dasharray="4 6" stroke-width="2"/>
+<g transform="rotate(16 90 55)"><path d="M80 35l-29 24v47h58V59Z" fill="#111"/><path d="M75 31L46 55v46h58V55Z" fill="white"/><circle cx="75" cy="47" r="5" fill="#ffd400"/><path d="M75 47C38 27 68 1 94 16q21 13 0 27"/><circle cx="74" cy="72" r="13" fill="#ffd400"/><path d="M84 82l10 10" stroke-width="7"/><path d="M68 71q1-5 6-5" stroke="white"/></g>
+<path d="M127 15v22m-11-11h22M34 26l9 9m0-9-9 9M131 81l15-7m-17 17 14 5" stroke-width="4"/></svg>
+<label class="findbox"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="10" cy="10" r="7"/><path d="M15 15l7 7"/></svg><input type="search" id="heroSearch" aria-label="ค้นหาประกาศ" placeholder="ค้นหาสิ่งของ ย่าน หรือสถานี"></label>
+<div class="actions"><button id="lostStart"><span aria-hidden="true">＋</span> ฉันทำของหาย</button><button id="foundStart"><span aria-hidden="true">✓</span> ฉันเก็บของได้</button></div>
+</div>
+<div class="tools"><h2>ประกาศในกรุงเทพฯ</h2><button id="nearby">◎ ใกล้ฉัน</button></div>
+<!-- Civic Ticker Strip -->
       <button id="openWallBtn" type="button" class="w-full text-left bg-ink hover:bg-neutral-900 text-card px-3.5 py-2 flex items-center justify-between text-[11.5px] shrink-0 transition-colors">
         <span class="truncate font-medium">คืนสำเร็จใน กทม. <strong id="trustResolvedTotal" class="font-mono text-taxi">0</strong> เคส — <span class="underline text-taxi">บอร์ดคำขอบคุณ</span></span>
         <span id="trustActiveCount" class="font-mono text-[10.5px] text-taxi shrink-0 ml-2">OPEN: 0</span>
@@ -224,9 +263,9 @@
         <!-- Status Tabs -->
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           <button data-status="all" type="button" class="status-pill shrink-0 px-2.5 py-1 text-[11.5px] font-bold border-[1.5px] border-ink bg-ink text-taxi">ทั้งหมด</button>
-          <button data-status="lost" type="button" class="status-pill shrink-0 px-2.5 py-1 text-[11.5px] font-bold border-[1.5px] border-ink bg-card text-lost">L ของหาย</button>
-          <button data-status="found" type="button" class="status-pill shrink-0 px-2.5 py-1 text-[11.5px] font-bold border-[1.5px] border-ink bg-card text-found">F ของที่พบ</button>
-          <button data-status="safe_drop" type="button" class="status-pill shrink-0 px-2.5 py-1 text-[11.5px] font-bold border-[1.5px] border-ink bg-card text-ink">S ฝาก สน.</button>
+          <button data-status="lost" type="button" class="status-pill shrink-0 px-2.5 py-1 text-[11.5px] font-bold border-[1.5px] border-ink bg-card text-lost">ของหาย</button>
+          <button data-status="found" type="button" class="status-pill shrink-0 px-2.5 py-1 text-[11.5px] font-bold border-[1.5px] border-ink bg-card text-found">ของที่พบ</button>
+          <button data-status="safe_drop" type="button" class="status-pill shrink-0 px-2.5 py-1 text-[11.5px] font-bold border-[1.5px] border-ink bg-card text-ink">ฝาก สน.</button>
         </div>
 
         <!-- Zone Jump Strip -->
@@ -321,9 +360,9 @@
       </div>
       <form id="postForm" class="flex-1 overflow-y-auto feed-scroll p-4 space-y-3.5">
         <div class="grid grid-cols-3 gap-2">
-          <button type="button" data-ptype="lost" class="ptype-btn py-2 border-[1.5px] border-ink text-xs font-bold bg-lost text-white">L ของหาย</button>
-          <button type="button" data-ptype="found" class="ptype-btn py-2 border-[1.5px] border-ink text-xs font-bold bg-card text-ink">F ของที่พบ</button>
-          <button type="button" data-ptype="safe_drop" class="ptype-btn py-2 border-[1.5px] border-ink text-xs font-bold bg-card text-ink">S ฝาก สน.</button>
+          <button type="button" data-ptype="lost" class="ptype-btn py-2 border-[1.5px] border-ink text-xs font-bold bg-lost text-white">ของหาย</button>
+          <button type="button" data-ptype="found" class="ptype-btn py-2 border-[1.5px] border-ink text-xs font-bold bg-card text-ink">ของที่พบ</button>
+          <button type="button" data-ptype="safe_drop" class="ptype-btn py-2 border-[1.5px] border-ink text-xs font-bold bg-card text-ink">ฝาก สน.</button>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -414,8 +453,9 @@
         </div>
 
         <div>
+          <div class="grid grid-cols-2 gap-2 mb-3 text-xs font-bold"><label>วันที่หาย / พบ<input type="date" id="eventDay" class="w-full border border-black p-2 block"></label><label>เวลาโดยประมาณ<input type="time" id="eventTime" class="w-full border border-black p-2 block"></label></div>
           <label for="postDesc" class="block text-xs font-bold text-ink mb-1">รายละเอียดเพิ่มเติม</label>
-          <textarea id="postDesc" rows="2" placeholder="เวลาล่าสุดที่เห็น (ห้ามใส่เลขบัตรเต็ม)" class="w-full px-3 py-2 text-sm bg-paper border-[1.5px] border-ink text-ink resize-none"></textarea>
+          <textarea id="postDesc" rows="2" placeholder="ลักษณะทั่วไป เก็บจุดสังเกตบางอย่างไว้ยืนยันเจ้าของ" class="w-full px-3 py-2 text-sm bg-paper border-[1.5px] border-ink text-ink resize-none"></textarea>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
@@ -594,7 +634,7 @@
       const STORAGE_KEY = 'khonghai_live_meta_v1';
       const MAX_ATTEMPTS = 3;
       const BASE_COMMUNITY_RESOLVED = 0;
-      const VICTORY_MONUMENT = [13.764722, 100.538611];
+      let originPoint = null; const VICTORY_MONUMENT = [13.764722, 100.538611];
 
       async function sbFetch(path, options = {}) {
         const headers = Object.assign({
@@ -813,7 +853,7 @@
         }
         if (q) list = list.filter(i => (i.title + ' ' + i.landmark + ' ' + i.category + ' ' + i.description + ' ' + i.policeStation).toLowerCase().includes(q));
         list.sort((a, b) => filters.sort === 'nearest'
-          ? haversineKm(VICTORY_MONUMENT, [a.lat, a.lng]) - haversineKm(VICTORY_MONUMENT, [b.lat, b.lng])
+          ? haversineKm(originPoint || VICTORY_MONUMENT, [a.lat, a.lng]) - haversineKm(originPoint || VICTORY_MONUMENT, [b.lat, b.lng])
           : b.createdAt - a.createdAt);
         return list;
       }
@@ -844,8 +884,13 @@
         const feed = document.getElementById('feedList');
 
         if (!items.length) {
+          if (!filters.search.trim() && [filters.zone,filters.category,filters.status].every(v=>v==='all')) {
+            feed.innerHTML='<div class="text-center py-7"><strong>ยังไม่มีประกาศในกรุงเทพฯ</strong><p class="text-sm mt-2">ทำของหายหรือเก็บของได้? ลงประกาศฟรีที่นี่</p><button class="mt-4 px-4 py-2 bg-taxi hard-btn font-bold" id="firstPost">＋ ลงประกาศแรก</button></div>';
+            document.getElementById('firstPost').onclick=()=>document.getElementById('openPostBtn').click();
+            return;
+          }
           feed.innerHTML = `<div class="bg-card border-[1.5px] border-ink p-6 text-center space-y-2">
-            <div class="text-sm font-bold">ยังไม่มีประกาศในขณะนี้</div><div class="text-xs text-muted">กดปุ่ม "+ ลงประกาศ" เพื่อปักหมุดรายการแรกของกรุงเทพฯ</div>
+            <div class="text-sm font-bold">ไม่พบประกาศที่ตรงกัน</div><div class="text-xs text-muted">ลองเปลี่ยนคำค้นหรือเลือกพื้นที่อื่น</div>
             <button id="clearFiltersBtn" type="button" class="h-8 px-3 bg-taxi hard-btn text-xs font-bold">ล้างตัวกรอง</button>
           </div>`;
           const cb = document.getElementById('clearFiltersBtn');
@@ -853,7 +898,7 @@
         } else {
           feed.innerHTML = items.map(item => {
             const meta = TYPE_META[item.type] || TYPE_META.found;
-            const distKm = haversineKm(VICTORY_MONUMENT, [item.lat, item.lng]);
+            const distKm = haversineKm(originPoint || VICTORY_MONUMENT, [item.lat, item.lng]);
             const sel = selectedItemId === item.id;
             const thumb = item.photoData
               ? `<div class="w-16 h-16 border-[1.5px] border-ink bg-paper shrink-0 overflow-hidden flex items-center justify-center"><img src="${item.photoData}" alt="${esc(item.title)}" class="w-full h-full object-contain ${item.blurPreview ? 'blurred-photo' : ''}"></div>`
@@ -873,7 +918,7 @@
                   <h3 class="text-[14px] font-bold text-ink leading-snug truncate">${esc(item.title)}</h3>
                   <div class="text-[12px] text-muted truncate mt-0.5">${esc(item.landmark)}</div>
                   <div class="mt-2 pt-1.5 border-t border-ink/15 flex items-center justify-between text-[11px]">
-                    <span class="font-mono text-[10.5px] text-muted tabular">${esc(item.category)} • ${distKm.toFixed(1)}KM</span>
+                    <span class="font-mono text-[10.5px] text-muted tabular">${esc(item.category)} • ${distKm.toFixed(1)} กม. จาก${originPoint?'คุณ':'อนุสาวรีย์ชัยฯ'}</span>
                     ${item.ownerThanks ? `<span class="font-bold text-found">ขอบคุณ ${item.ownerThanks}x</span>` : (item.policeStation ? `<span class="font-bold text-ink truncate max-w-[120px]">${esc(item.policeStation)}</span>` : (item.verifyQuestion ? '<span class="font-semibold text-ink/70">มีคำถามยืนยัน</span>' : ''))}
                   </div>
                 </div>
@@ -929,6 +974,7 @@
 
       function clearFilters() {
         filters = { status: 'all', category: 'all', zone: 'all', search: '', sort: 'newest' };
+        document.getElementById('heroSearch').value='';
         document.getElementById('desktopSearch').value = '';
         document.getElementById('mobileSearch').value = '';
         document.getElementById('sortSelect').value = 'newest';
@@ -1352,7 +1398,7 @@
         }));
         document.querySelectorAll('.cat-pill').forEach(b => b.addEventListener('click', () => { filters.category = b.dataset.cat; syncFilterUI(); renderFeedAndMap(); }));
         document.getElementById('sortSelect').addEventListener('change', e => { filters.sort = e.target.value; renderFeedAndMap(); });
-        const hs = v => { filters.search = v; document.getElementById('desktopSearch').value = v; document.getElementById('mobileSearch').value = v; renderFeedAndMap(); };
+        const hero = document.getElementById("heroSearch"); hero.oninput=()=>hs(hero.value); const hs = v => { hero.value=v; filters.search = v; document.getElementById('desktopSearch').value = v; document.getElementById('mobileSearch').value = v; renderFeedAndMap(); };
         document.getElementById('desktopSearch').addEventListener('input', e => hs(e.target.value));
         document.getElementById('mobileSearch').addEventListener('input', e => hs(e.target.value));
 
@@ -1380,6 +1426,21 @@
           const a = document.createElement('a'); a.href = document.getElementById('shareCanvas').toDataURL('image/png'); a.download = 'khonghai-card.png'; a.click();
         });
 
+        for(const type of ['lost','found']) document.getElementById(type+'Start').onclick=()=>{
+          setPostType(type); document.getElementById('openPostBtn').click();
+        };
+        const near=document.getElementById('nearby');
+        near.onclick=()=>{
+          if(!navigator.geolocation)return showToast('เลือกย่านที่ต้องการได้ด้านล่าง');
+          near.disabled=true;near.textContent='กำลังหาตำแหน่ง…';
+          navigator.geolocation.getCurrentPosition(({coords})=>{
+            near.disabled=false;near.textContent='◎ ใกล้ฉัน';
+            originPoint=[coords.latitude,coords.longitude];
+            filters.zone='all'; filters.sort='nearest';document.getElementById('sortSelect').value='nearest';
+            syncFilterUI();renderFeedAndMap();mainMap?.setView(originPoint,15);
+            showToast('เรียงตามระยะจากตำแหน่งของคุณแล้ว');
+          },()=>{near.disabled=false;near.textContent='◎ ใกล้ฉัน';showToast('ไม่พบตำแหน่ง ลองเลือกย่านด้วยตัวเอง')},{timeout:10000});
+        };
         document.getElementById('openPostBtn').addEventListener('click', () => {
           document.getElementById('postOverlay').classList.remove('hidden');
           setTimeout(() => {
@@ -1501,7 +1562,7 @@
           document.getElementById('addQ3Btn').classList.remove('hidden');
         });
         renderVerifyChips(false);
-        document.getElementById('postCategory').addEventListener('change', () => { qOffset = 0; renderVerifyChips(false); });
+        document.getElementById('postCategory').addEventListener('change', e => { if(e.target.value==='เอกสาร'){const blur=document.getElementById('postBlur');blur.checked=true;blur.dispatchEvent(new Event('change'));} qOffset = 0; renderVerifyChips(false); });
         document.getElementById('shuffleQBtn').addEventListener('click', () => renderVerifyChips(true));
         document.getElementById('smartQBtn').addEventListener('click', suggestSmartQuestion);
         document.querySelectorAll('.ptype-btn').forEach(b => b.addEventListener('click', () => setPostType(b.dataset.ptype)));
@@ -1538,7 +1599,7 @@
             id: 'BKK-' + String(Math.floor(107 + Math.random() * 880)),
             type: activePostType, zone: 'all', title: document.getElementById('postTitle').value.trim(),
             category: document.getElementById('postCategory').value, landmark: document.getElementById('postLandmark').value.trim(),
-            lat: pickedLatLng[0], lng: pickedLatLng[1], createdAt: Date.now(), description: document.getElementById('postDesc').value.trim(),
+            lat: pickedLatLng[0], lng: pickedLatLng[1], createdAt: Date.now(), description: [document.getElementById('eventDay').value.split('-').reverse().join('/'),document.getElementById('eventTime').value,document.getElementById('postDesc').value.trim()].filter(Boolean).join(' • '),
             verifyQuestion: activePostType === 'lost' ? '' : document.getElementById('postVerifyQ1').value.trim(),
             verifyQuestions: activePostType === 'lost' ? [] : [
               document.getElementById('postVerifyQ1').value.trim(),
